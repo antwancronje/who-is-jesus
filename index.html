@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Who Is Jesus — Cinematic Demo</title>
+<style>
+  /* THE REAL FONT — TT Interphases (your Canva sans), embedded so HTML text slides match Canva AND reflow on a phone */
+  @font-face{
+    font-family:'TT Interphases';
+    src:url('fonts/TTInterphasesProTrialBold.ttf') format('truetype');
+    font-weight:700 800;font-style:normal;font-display:block;
+  }
+  :root{
+    --ink:#080a0f; --ink2:#0d1017; --mist:#26303d; --bone:#ece6da; --bone-dim:#a9a497;
+    --gold:#e7c27d; --gold-bright:#eeaf38; --gold-soft:#f2d9a6; --ember:#f0ad63; --ash:#5b6472; --ice:#9fc2d4;
+    /* deck fonts only: Times New Roman (serif/display) + TT Interphases (labels/UI) */
+    --serif:"Times New Roman",Times,serif; --display:"Times New Roman",Times,serif; --label:'TT Interphases',system-ui,sans-serif;
+    /* Emil Kowalski curves — built-in CSS easings are too weak */
+    --ease-out:cubic-bezier(0.23,1,0.32,1); --ease-in-out:cubic-bezier(0.77,0,0.175,1); --ease-drawer:cubic-bezier(0.32,0.72,0,1);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overflow:hidden;}
+  body{background:var(--ink);color:var(--bone);font-family:var(--serif);cursor:pointer;}
+
+  /* film grain */
+  #grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;z-index:40;opacity:.06;mix-blend-mode:soft-light;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    animation:grain 6s steps(6) infinite;}
+  @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-6%,4%)}40%{transform:translate(4%,-6%)}60%{transform:translate(-4%,2%)}80%{transform:translate(6%,-2%)}100%{transform:translate(0,0)}}
+
+  /* blur-masked cross-fade — Emil: blur bridges two overlapping states into one smooth transform */
+  .slide{position:fixed;inset:0;opacity:0;visibility:hidden;filter:blur(9px);transition:opacity 1s var(--ease-out), visibility 1s, filter 1s var(--ease-out);z-index:1;}
+  .slide.active{opacity:1;visibility:visible;filter:blur(0);z-index:2;}
+
+  /* backgrounds */
+  .bg{position:absolute;inset:0;background-size:cover;background-position:center;}
+  .photo{background-image:url('mountain.jpg');
+    filter:grayscale(.18) brightness(.64) contrast(1.05);}
+  /* terrain wrapper holds the zoom so photo + route + summit scale TOGETHER and stay locked to the peak */
+  .terrain{position:absolute;inset:0;transform:scale(1.06);transform-origin:center;}
+  /* perpetual slow "breathing" zoom — the scene stays alive instead of freezing after one pass; summit + route ride inside .terrain so they stay locked to the peak */
+  .slide.active .terrain{animation:ken 24s var(--ease-in-out) infinite alternate;}
+  @keyframes ken{from{transform:scale(1.06)}to{transform:scale(1.12)}}
+  /* slow-drifting atmospheric haze — ambient life over the peak so it never reads as a flat photo */
+  .drift{position:absolute;inset:-15%;pointer-events:none;mix-blend-mode:screen;opacity:.55;
+    background:radial-gradient(55% 45% at 28% 42%, rgba(150,170,200,.07), transparent 60%),
+               radial-gradient(45% 40% at 78% 55%, rgba(150,170,200,.06), transparent 62%);
+    animation:drift 26s var(--ease-in-out) infinite alternate;}
+  @keyframes drift{from{transform:translate(0,0)}to{transform:translate(3.5%,-2.5%)}}
+  .atmos{position:absolute;inset:0;pointer-events:none;background:
+    radial-gradient(70% 60% at 50% 8%, rgba(231,194,125,.10), transparent 55%),
+    radial-gradient(120% 90% at 50% 70%, transparent 30%, rgba(4,6,11,.72) 100%),
+    linear-gradient(180deg, rgba(4,6,11,.5), transparent 26%, rgba(4,6,11,.55));}
+  .darkbg{position:absolute;inset:0;background:
+    radial-gradient(80% 60% at 18% 12%, rgba(40,52,68,.5), transparent 60%),
+    radial-gradient(70% 70% at 88% 96%, rgba(231,194,125,.07), transparent 55%),
+    linear-gradient(160deg,#0c0f16, #06080d 60%, #04050a);}
+  .ghost{position:absolute;inset:0;background-image:url('mountain.jpg');
+    background-size:cover;background-position:center bottom;filter:grayscale(1) brightness(.3) contrast(1.1);opacity:.16;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 75%);mask-image:linear-gradient(180deg,transparent,#000 75%);}
+
+  /* ---- text slide composition ---- */
+  .wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 10vw;}
+  .kicker{font-family:var(--label);text-transform:uppercase;letter-spacing:.62em;font-size:1.55vmin;color:var(--gold);
+    font-weight:600;display:flex;align-items:center;gap:1.4vmin;}
+  .kicker::before{content:"";width:5vmin;height:1px;background:linear-gradient(90deg,var(--gold),transparent);}
+
+  /* TITLE slide */
+  .t-title h1{font-family:var(--display);font-weight:900;font-size:14vmin;line-height:.86;letter-spacing:-.02em;
+    color:var(--bone);margin:3vmin 0 0;}
+  .t-title h1 em{font-style:italic;font-weight:400;color:var(--gold-soft);}
+  .t-title .sub{font-family:var(--serif);font-style:italic;font-size:3vmin;color:var(--bone-dim);margin-top:3vmin;max-width:40ch;line-height:1.4;}
+
+  /* VERSE slide */
+  .t-verse{align-items:center;text-align:center;}
+  .t-verse .kicker{justify-content:center;}
+  .t-verse .kicker::before{display:none;}
+  .t-verse .verse{font-family:var(--serif);font-style:italic;font-weight:500;font-size:6.4vmin;line-height:1.22;
+    color:var(--bone);max-width:20ch;margin:4vmin auto 0;letter-spacing:.005em;}
+  .t-verse .verse b{font-style:normal;color:var(--gold-soft);font-weight:500;}
+  .t-verse .ref{font-family:var(--label);text-transform:uppercase;letter-spacing:.5em;font-size:1.7vmin;color:var(--gold);margin-top:4vmin;}
+  .t-verse .one{font-family:var(--serif);font-size:2.7vmin;color:var(--bone-dim);margin-top:2.4vmin;font-style:italic;}
+  .rule{width:7vmin;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:4vmin auto 0;opacity:.8;}
+
+  /* staggered reveal */
+  .rv{opacity:0;transform:translateY(2.4vmin);filter:blur(6px);}
+  .slide.active .rv{animation:rise 1.1s var(--ease-out) forwards;}
+  .slide.active .rv.d1{animation-delay:.25s}.slide.active .rv.d2{animation-delay:.55s}.slide.active .rv.d3{animation-delay:.9s}.slide.active .rv.d4{animation-delay:1.25s}
+  @keyframes rise{to{opacity:1;transform:none;filter:blur(0);}}
+
+  /* ============================================================
+     GLOBAL MOVE 1 — living backgrounds (Ken Burns).
+     The Canva text slides used STATIC mountain photos — the #1 reason they read
+     like PowerPoint. This gives every photo a slow cinematic drift, only while
+     its slide is active (idle slides cost nothing; each visit restarts fresh).
+     Text lives in separate layers above, so positions are untouched.
+     ============================================================ */
+  @keyframes bgdrift{from{transform:scale(1.01) translate(0,0);}to{transform:scale(1.08) translate(-1.6%,-1.1%);}}
+  .slide.active .c-title-bg .tmtn,
+  .slide.active .c-jcl-bg .tmtn,
+  .slide.active .c-throne-bg .tmtn,
+  .slide.active .c-mtn,
+  .slide.active .s-gods .gods-photo{
+    animation:bgdrift 22s var(--ease-in-out) infinite alternate;
+    will-change:transform;
+  }
+
+  /* ============================================================
+     GLOBAL MOVE 2 — staggered entrance.
+     Lines develop in sequence instead of the whole slide snapping in as a block.
+     Resting state is IDENTICAL to before (opacity:1, transform:none) — only the
+     ARRIVAL is animated, so nothing's final position shifts a pixel.
+     ============================================================ */
+  @keyframes cRise{from{opacity:0;transform:translateY(2.2vmin);filter:blur(7px);}to{opacity:1;transform:none;filter:blur(0);}}
+  .c-title-wrap>*, .c-verse-wrap>*, .c-point>*, .c-jcl-wrap>.c-jcl,
+  .c-state-wrap .c-state, .c-cm-label, .c-ibelieve-wrap>.c-ibelieve, .fake-title{opacity:0;}
+  .slide.active .c-title-wrap>*,
+  .slide.active .c-verse-wrap>*,
+  .slide.active .c-point>*,
+  .slide.active .c-jcl-wrap>.c-jcl,
+  .slide.active .c-state-wrap .c-state,
+  .slide.active .c-cm-label,
+  .slide.active .c-ibelieve-wrap>.c-ibelieve,
+  .slide.active .fake-title{animation:cRise 1s var(--ease-out) both;}
+  /* per-line stagger — each subsequent line a beat later */
+  .slide.active .c-title-wrap>*:nth-child(1){animation-delay:.15s}
+  .slide.active .c-title-wrap>*:nth-child(2){animation-delay:.4s}
+  .slide.active .c-title-wrap>*:nth-child(3){animation-delay:.68s}
+  .slide.active .c-verse-wrap>*:nth-child(1){animation-delay:.15s}
+  .slide.active .c-verse-wrap>*:nth-child(2){animation-delay:.42s}
+  .slide.active .c-verse-wrap>*:nth-child(3){animation-delay:.72s}
+  .slide.active .c-point>*:nth-child(1){animation-delay:.15s}
+  .slide.active .c-point>*:nth-child(2){animation-delay:.42s}
+  .slide.active .c-jcl-wrap>.c-jcl{animation-delay:.2s}
+  .slide.active .c-state-wrap .c-state{animation-delay:.25s}
+  .slide.active .c-cm-label{animation-delay:.15s}
+  .slide.active .c-cm .c-state{animation-delay:.45s}      /* cruel-man: worldview label first, then the statement */
+  .slide.active .c-ibelieve-wrap>.c-ibelieve{animation-delay:.2s}
+  .slide.active .fake-title{animation-delay:.5s}           /* the animated mechanic leads; title rises under it */
+
+  /* ---- route slide ---- */
+  svg.map{position:absolute;inset:0;width:100%;height:100%;z-index:3;}
+  /* pathLength="1" normalises every route so the stroke can be hidden in CSS BEFORE first paint —
+     dasharray:1 / dashoffset:1 means "fully undrawn" regardless of the path's true length.
+     This kills the first-frame flash; JS animates the offset back to 0 in the same 0..1 space. */
+  .rglow{fill:none;stroke:var(--ember);stroke-width:20;stroke-linecap:round;stroke-linejoin:round;opacity:.32;filter:url(#soft);
+    stroke-dasharray:1;stroke-dashoffset:1;transition:stroke 1.4s var(--ease-out), opacity 1.4s var(--ease-out);}
+  .rcore{fill:none;stroke:var(--gold-soft);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;
+    stroke-dasharray:1;stroke-dashoffset:1;
+    filter:drop-shadow(0 0 5px var(--ember)) drop-shadow(0 0 13px rgba(240,173,99,.7));transition:stroke 1.4s var(--ease-out), filter 1.4s var(--ease-out), opacity 1.4s var(--ease-out);}
+  .cold .rglow{stroke:var(--ash);opacity:.12;}
+  .cold .rcore{stroke:var(--ash);filter:drop-shadow(0 0 4px rgba(120,130,150,.5));opacity:.45;}
+  .comet{opacity:0;visibility:hidden;}
+  /* the living gold dot — stays WARM and flickers at the dead-end the whole time we're on this slide.
+     it only "dies" on the next slide, shown there as the ash ghost-trail. */
+  .comet circle{fill:#fff;filter:drop-shadow(0 0 7px var(--gold-soft)) drop-shadow(0 0 16px var(--ember));transform-box:fill-box;transform-origin:center;animation:cometPulse 1.6s var(--ease-in-out) infinite;}
+  @keyframes cometPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.18);opacity:.6}}
+  .ember{fill:var(--ember);opacity:0;}
+  /* a dead road that persists on the mountain (Islam's trail, still visible under Atheism) */
+  .ghost-route{fill:none;stroke:var(--ash);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:.34;}
+  .ghost-dot{fill:var(--ash);opacity:.5;}
+  /* a prior road's dead-end: the line goes ash, but the GOLD dot keeps flickering as a beacon (so the back row can still place it) */
+  .beacon{fill:#f2d9a6;filter:drop-shadow(0 0 5px var(--gold)) drop-shadow(0 0 11px var(--ember));transform-box:fill-box;transform-origin:center;animation:cometPulse 1.6s var(--ease-in-out) infinite;}
+
+  /* SVG name-box pinned to the dead-end — lives inside .routeg so the terrain zoom moves/scales it
+     with the peak. Subtle on Sunday, but the circled-i reads as the tap target. */
+  .namebox{cursor:pointer;opacity:0;pointer-events:none;transition:opacity .9s var(--ease-out);}
+  .cold .namebox{opacity:1;pointer-events:auto;}
+  .namebox .nb-bg{fill:rgba(8,10,15,.55);stroke:rgba(231,194,125,.28);stroke-width:1;}
+  .namebox .nb-name{fill:var(--bone);font-family:var(--label);font-weight:600;font-size:26px;letter-spacing:6px;text-transform:uppercase;}
+  .namebox .nb-i-ring{fill:none;stroke:var(--gold);stroke-width:1.6;opacity:.85;transition:stroke .3s var(--ease-out),opacity .3s var(--ease-out);}
+  .namebox .nb-i-dot{fill:var(--gold);}
+  @media (hover:hover) and (pointer:fine){
+    .namebox:hover .nb-bg{stroke:rgba(231,194,125,.55);}
+    .namebox:hover .nb-i-ring{stroke:var(--gold-soft);opacity:1;}
+  }
+
+  /* broadcast lower-third */
+  .lower{position:absolute;left:7vw;bottom:11vh;z-index:5;opacity:0;transform:translateY(2vmin);transition:opacity .7s, transform .7s;
+    display:inline-flex;flex-direction:column;align-items:flex-start;}
+  /* dark scrim behind the label so a route trail can't visually cut through the words */
+  .lower::before{content:"";position:absolute;left:-7vw;width:54vw;top:-6vh;bottom:-10vh;z-index:-1;pointer-events:none;
+    background:radial-gradient(ellipse 62% 68% at 26% 56%, rgba(5,7,11,.9), rgba(5,7,11,.5) 45%, transparent 72%);}
+  .route-on .lower{opacity:1;transform:none;}
+  .lower .idx{font-family:var(--label);font-size:1.5vmin;letter-spacing:.5em;color:var(--gold);text-transform:uppercase;}
+  .lower .nm{font-family:var(--display);font-weight:600;font-size:6vmin;line-height:1;margin-top:.6vmin;}
+  .lower .bar{width:24vmin;height:2px;background:linear-gradient(90deg,var(--ember),transparent);margin:1.4vmin 0;transform:scaleX(0);transform-origin:left;transition:transform 1s var(--ease-out) .2s;}
+  .route-on .lower .bar{transform:scaleX(1);}
+  .lower .stat{font-family:var(--label);text-transform:uppercase;letter-spacing:.32em;font-size:1.5vmin;color:var(--bone-dim);}
+  .lower .stat b{color:var(--gold-soft);font-weight:500;}
+  .verdict{font-family:var(--label);text-transform:uppercase;letter-spacing:.4em;font-size:1.5vmin;color:var(--ash);
+    margin-top:1vmin;opacity:0;transition:opacity 1s;}
+  .cold .verdict{opacity:1;color:var(--bone-dim);}
+
+  /* ⓘ details trigger — hidden until the route dies, ignorable on Sunday, the doorway to week-notes */
+  /* just a golden ⓘ — no box, no word — sitting above the route label, centred over it */
+  .more{order:-1;align-self:center;margin:0 0 1.4vmin;padding:0;background:none;border:none;cursor:pointer;line-height:1;
+    color:var(--gold-bright);opacity:0;pointer-events:none;
+    transition:opacity .8s, color .3s var(--ease-out), transform .16s var(--ease-out);
+    display:inline-flex;align-items:center;justify-content:center;}
+  .more .more-i{font-size:clamp(22px,2.8vmin,32px);line-height:1;filter:drop-shadow(0 0 6px rgba(238,175,56,.45));}
+  .more:active{transform:scale(.92);}
+  .done .more{opacity:1;pointer-events:auto;}
+  @media (hover:hover) and (pointer:fine){ .more:hover{color:var(--gold-soft);} }
+
+  /* week-notes panel — never auto-opens; raised only by a tap, so Sunday stays clean */
+  .notes{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:8vmin 6vw;
+    background:rgba(4,6,11,.8);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+    opacity:0;visibility:hidden;transition:opacity .5s var(--ease-out), visibility .5s;}
+  .notes-open .notes{opacity:1;visibility:visible;}
+  .notes-card{position:relative;max-width:60ch;width:100%;max-height:80vh;overflow:auto;
+    border:1px solid rgba(231,194,125,.22);background:rgba(13,16,23,.72);padding:clamp(22px,5vmin,46px) clamp(22px,5.5vmin,52px);border-radius:6px;
+    transform:translateY(2vmin) scale(.985);transition:transform .5s var(--ease-out);
+    /* Firefox */
+    scrollbar-width:thin;scrollbar-color:rgba(231,194,125,.45) transparent;}
+  /* premium scrollbar — thin, rounded, translucent gold thumb on a transparent track (desktop should rarely scroll; mobile gets a refined bar) */
+  .notes-card::-webkit-scrollbar{width:6px;}
+  .notes-card::-webkit-scrollbar-track{background:transparent;}
+  .notes-card::-webkit-scrollbar-thumb{background:rgba(231,194,125,.4);border-radius:30px;}
+  .notes-card::-webkit-scrollbar-thumb:hover{background:rgba(242,217,166,.6);}
+  .notes-open .notes-card{transform:none;}
+  .notes-card .ntag{font-family:var(--label);text-transform:uppercase;letter-spacing:.5em;font-size:clamp(10px,1.4vmin,13px);color:var(--gold);}
+  .notes-card h3{font-family:var(--display);font-weight:600;font-size:clamp(22px,3.6vmin,36px);color:var(--gold-soft);margin:.8vmin 0 2.4vmin;line-height:1.04;}
+  .notes-card p{font-family:var(--serif);font-size:clamp(15px,2.5vmin,23px);line-height:1.5;color:var(--bone);margin-bottom:1.6vmin;}
+  .notes-card ol{margin:0 0 1.6vmin;padding-left:3.4vmin;}
+  .notes-card li{font-family:var(--serif);font-size:clamp(15px,2.5vmin,23px);line-height:1.5;color:var(--bone);margin-bottom:1.6vmin;}
+  .notes-card .src{display:inline-block;font-family:var(--label);text-transform:uppercase;letter-spacing:.18em;
+    font-size:clamp(11px,1.5vmin,14px);color:var(--gold);border:1px solid rgba(231,194,125,.3);border-radius:4px;padding:.1em .6em;margin-left:.3em;white-space:nowrap;}
+  .notes-card .punch{font-style:italic;color:var(--bone-dim);}
+  .notes-x{position:absolute;top:clamp(14px,2.6vmin,26px);right:clamp(16px,2.6vmin,28px);
+    font-family:var(--label);text-transform:uppercase;letter-spacing:.2em;font-size:clamp(12px,1.7vmin,16px);
+    color:var(--bone-dim);background:none;border:none;cursor:pointer;}
+
+  /* summit marker */
+  .summit{position:absolute;left:49%;top:13%;transform:translateX(-50%);text-align:center;z-index:4;opacity:.0;transition:opacity 1.4s;}
+  .route-on .summit{opacity:1;}
+  .summit .dot{width:1.4vmin;height:1.4vmin;border-radius:50%;background:var(--gold-soft);margin:0 auto;
+    box-shadow:0 0 2vmin var(--gold),0 0 5vmin rgba(231,194,125,.5);animation:bob 3s ease-in-out infinite;}
+  .summit .lbl{position:absolute;bottom:calc(100% + .8vmin);left:50%;transform:translateX(-50%);white-space:nowrap;font-family:var(--label);text-transform:uppercase;letter-spacing:.4em;font-size:1.35vmin;color:var(--gold-soft);}
+  @keyframes bob{0%,100%{opacity:.7}50%{opacity:1}}
+
+  /* ---- GOD slides: who's at the top — one / many / none (Canva 8-10, exact specs) ---- */
+  .s-gods .bg.gods-photo{background-image:url('mountain.jpg');filter:grayscale(.5) brightness(.34) contrast(1.18);}
+  .s-gods .gods-atmos{position:absolute;inset:0;pointer-events:none;background:
+    radial-gradient(60% 50% at 50% 18%, rgba(231,194,125,.10), transparent 60%),
+    radial-gradient(120% 90% at 50% 74%, transparent 28%, rgba(4,6,11,.86) 100%),
+    linear-gradient(180deg, rgba(4,6,11,.66), transparent 30%, rgba(4,6,11,.58));}
+  .s-gods.gods-none .gods-atmos{background:
+    radial-gradient(120% 90% at 50% 70%, transparent 24%, rgba(4,6,11,.9) 100%),
+    linear-gradient(180deg, rgba(4,6,11,.72), transparent 32%, rgba(4,6,11,.66));}
+  .gbeams{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;}
+  .gcore{fill:url(#gbeamGrad);}
+  .gglow{fill:url(#gbeamGrad);filter:url(#soft);opacity:.55;}
+  .gbeam{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);opacity:0;
+    transition:transform 1.2s var(--ease-out),opacity .8s var(--ease-out);}
+  .slide.active .gbeam{transform:scaleY(1);opacity:1;}
+  .gcone{fill:url(#gconeGrad);opacity:0;transition:opacity 1.4s var(--ease-out);mix-blend-mode:screen;}
+  .slide.active .gcone{opacity:.5;}
+  .gstar{fill:#fffaf0;filter:drop-shadow(0 0 9px var(--gold)) drop-shadow(0 0 22px var(--gold));
+    transform-box:fill-box;transform-origin:center;opacity:0;transition:opacity .9s var(--ease-out);}
+  .slide.active .gstar{opacity:1;animation:gpulse 3s var(--ease-in-out) infinite;}
+  @keyframes gpulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.16);opacity:.72}}
+  .slide.active .gmany .flick{animation:gflick 2.4s var(--ease-in-out) infinite;}
+  @keyframes gflick{0%,100%{opacity:1}45%{opacity:.55}70%{opacity:.85}}
+  /* home cross — Antwan's SVG, top-left, links to slide 1. Canva pos: left 3.85%, top 4.18% */
+  .home-cross{position:fixed;left:3.85%;top:4.18%;width:3.2vw;z-index:31;display:block;cursor:pointer;line-height:0;}
+  .home-cross svg{width:100%;height:auto;display:block;filter:drop-shadow(0 0 6px rgba(0,0,0,.45));transition:opacity .3s var(--ease-out);}
+  @media (hover:hover){.home-cross:hover svg{opacity:.78;}}
+  /* name 50.7/1920 = 2.640625vw, Times New Roman, NOT bold, centred 64.08% */
+  .gname{position:absolute;top:64.08%;left:0;right:0;text-align:center;z-index:5;
+    font-family:"Times New Roman",Times,serif;font-weight:400;font-size:2.640625vw;line-height:1;color:var(--bone);
+    opacity:0;transform:translateY(1.2vmin);filter:blur(6px);
+    transition:opacity .9s var(--ease-out) .3s,transform .9s var(--ease-out) .3s,filter .9s var(--ease-out) .3s;}
+  /* sub 16.5/1920 = 0.859375vw, Inter, NOT bold (400), letterspaced, gold #e7c27d (var --gold), 71.29% */
+  .gsub{position:absolute;top:70.4%;left:0;right:0;text-align:center;z-index:5;
+    font-family:"Inter",system-ui,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.34em;
+    font-size:0.859375vw;color:var(--gold);opacity:0;transition:opacity .9s var(--ease-out) .55s;}
+  .s-gods.gods-none .gsub{color:#8b909a;}
+  .slide.active .gname,.slide.active .gsub{opacity:1;transform:none;filter:blur(0);}
+  @media (max-width:700px){
+    .gname{font-size:clamp(30px,8.2vw,46px);top:60%;}
+    .gsub{font-size:clamp(11px,3vw,15px);letter-spacing:.3em;top:64.6%;}
+    .home-cross{width:24px;left:6vw;top:16px;}
+  }
+
+  /* ---- Canva-matched slides: dark mountain bg + Inter statements / Times New Roman serif ---- */
+  .c-mtn{position:absolute;inset:0;background:url('mountain.jpg') center/cover no-repeat;filter:grayscale(.5) brightness(.32) contrast(1.2);}
+  .c-atmos{position:absolute;inset:0;pointer-events:none;background:
+    radial-gradient(60% 50% at 50% 16%, rgba(231,194,125,.08), transparent 60%),
+    radial-gradient(120% 95% at 50% 80%, transparent 24%, rgba(4,6,11,.92) 100%),
+    linear-gradient(180deg, rgba(4,6,11,.62), transparent 34%, rgba(4,6,11,.55));}
+  .c-stmt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 7vw;z-index:5;text-align:center;}
+  .c-stmt .h{font-family:"Inter",system-ui,sans-serif;font-weight:800;color:var(--bone);line-height:1.0;letter-spacing:-.04em;font-size:8.4vw;}
+  .c-stmt .h .g{color:var(--gold-bright);}
+  @media (max-width:700px){ .c-stmt .h{font-size:clamp(32px,9vw,60px);} }
+  /* title (Canva slide 1): visible cold-blue mountain, cross top-left (global), kicker gold caps + 'Who is' TT Interphases bone + 'Jesus?' Times New Roman gold, left-aligned */
+  .c-title-bg{position:absolute;inset:0;background:var(--ink);}
+  /* the cold-blue mountain, clearly visible (matches Canva), peak to the right */
+  .c-title-bg .tmtn{position:absolute;inset:0;background:url('mountain.jpg') center/cover no-repeat;filter:grayscale(.2) brightness(.52) contrast(1.08);}
+  /* darken the left (so text reads) + bottom vignette + faint gold breath up top */
+  .c-title-bg .tatmos{position:absolute;inset:0;pointer-events:none;background:
+    radial-gradient(60% 55% at 52% 10%, rgba(231,194,125,.06), transparent 60%),
+    radial-gradient(130% 105% at 55% 88%, transparent 32%, rgba(4,6,11,.82) 100%),
+    linear-gradient(90deg, rgba(4,6,11,.78), rgba(4,6,11,.32) 42%, transparent 66%);}
+  .c-title-wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 10.4vw;z-index:5;}
+  /* kicker = Times New Roman, wide-tracked caps (~602px wide on the 1440 canvas, matches Canva) */
+  .c-kick{font-family:"Times New Roman",Times,serif;font-weight:400;text-transform:uppercase;letter-spacing:.68em;font-size:1.24vw;color:var(--gold);margin-bottom:3.2vw;}
+  /* 'Who is' 20% smaller than before, tighter tracking + line-height; tuned so its right edge ends at the '?' */
+  .c-who{font-family:'TT Interphases',system-ui,sans-serif;font-weight:800;font-size:8.8vw;line-height:.82;letter-spacing:-.085em;color:var(--bone);}
+  .c-jesus{font-family:"Times New Roman",Times,serif;font-weight:700;font-size:8.48vw;line-height:.9;letter-spacing:-.01em;color:var(--gold-bright);}
+  /* POINT 2 — Christ is King: lone crown. IDENTICAL treatment to the mountain — full-bleed center/cover, same vignette.
+     (brightness .62 not .4 only because the crown source is darker, so it lands at the same on-screen darkness.) */
+  .c-throne-bg{position:absolute;inset:0;background:var(--ink);}
+  .c-throne-bg .tmtn{position:absolute;inset:0;background:url('crown.jpg') center/cover no-repeat;filter:grayscale(.2) brightness(.62) contrast(1.1);}
+  .c-throne-bg .tatmos{position:absolute;inset:0;pointer-events:none;background:
+    radial-gradient(70% 56% at 50% 50%, rgba(4,6,11,.5), transparent 72%),
+    radial-gradient(125% 100% at 50% 92%, transparent 30%, rgba(4,6,11,.82) 100%),
+    linear-gradient(180deg, rgba(4,6,11,.5), transparent 34%, rgba(4,6,11,.46));}
+  /* slide 2 — Jesus / Christ / Lord: one centred line, bone words + bright-gold slashes, darker mountain */
+  .c-jcl-bg{position:absolute;inset:0;background:var(--ink);}
+  .c-jcl-bg .tmtn{position:absolute;inset:0;background:url('mountain.jpg') center/cover no-repeat;filter:grayscale(.2) brightness(.4) contrast(1.1);}
+  .c-jcl-bg .tatmos{position:absolute;inset:0;pointer-events:none;background:
+    radial-gradient(70% 56% at 50% 50%, rgba(4,6,11,.5), transparent 72%),
+    radial-gradient(125% 100% at 50% 92%, transparent 30%, rgba(4,6,11,.82) 100%),
+    linear-gradient(180deg, rgba(4,6,11,.5), transparent 34%, rgba(4,6,11,.46));}
+  .c-jcl-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 5vw;z-index:5;text-align:center;}
+  .c-jcl{font-family:'TT Interphases',system-ui,sans-serif;font-weight:800;font-size:6.7vw;line-height:1;letter-spacing:-.02em;color:var(--bone);white-space:nowrap;}
+  .c-jcl .sl{color:var(--gold-bright);font-weight:400;margin:0 .135em;}
+  @media (max-width:700px){
+    /* portrait: keep it ONE clean line like the desktop, just sized to fit the phone width */
+    .c-jcl{font-size:clamp(28px,9.6vw,48px);white-space:nowrap;letter-spacing:-.02em;}
+    .c-jcl-wrap{padding:0 3.5vw;}
+  }
+  /* slide 4 — Jesus is Saviour: centred one line, 'Jesus is' bone + 'Saviour' gold, reuses the slide-2 dark mountain (.c-jcl-bg / .c-jcl-wrap) */
+  .c-point{display:flex;flex-direction:column;align-items:center;text-align:center;}
+  /* small Times New Roman point number, centred above the line */
+  .c-pnum{font-family:"Times New Roman",Times,serif;font-weight:400;font-size:2vw;line-height:1;color:var(--gold);margin-bottom:1.6vw;}
+  .c-sav{font-family:'TT Interphases',system-ui,sans-serif;font-weight:800;font-size:6.9vw;line-height:1;letter-spacing:-.02em;color:var(--bone);white-space:nowrap;}
+  .c-sav .g{color:var(--gold-bright);}
+  @media (max-width:700px){
+    .c-sav{font-size:clamp(30px,10.5vw,52px);white-space:nowrap;}
+    .c-pnum{font-size:20px;margin-bottom:14px;}
+  }
+  /* numeral marker for point dividers */
+  .c-numeral{font-family:"Inter",sans-serif;font-weight:600;font-size:1.3vw;letter-spacing:.2em;color:var(--gold);text-align:center;margin-bottom:1.2vw;}
+  /* Apostles Creed (Canva slide 3): Times New Roman, scrollable, gold Jesus line */
+  .c-creed-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:7vh 8vw 9vh;z-index:5;}
+  .c-creed-kick{font-family:"Times New Roman",Times,serif;font-weight:400;text-transform:uppercase;letter-spacing:.46em;font-size:1.18vw;color:var(--gold);margin-bottom:2.8vh;flex:0 0 auto;}
+  /* spaced-out Times New Roman; top+bottom mask so text fades INTO black at the top and emerges FROM black at the bottom as it scrolls */
+  .c-creed-body{font-family:"Times New Roman",Times,serif;color:var(--bone);text-align:center;font-size:4.05vw;line-height:1.52;letter-spacing:.02em;max-width:30ch;overflow-y:auto;padding:5vh 1vw;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 11%,#000 89%,transparent 100%);
+    mask-image:linear-gradient(to bottom,transparent 0,#000 11%,#000 89%,transparent 100%);
+    scrollbar-width:thin;scrollbar-color:rgba(231,194,125,.4) transparent;}
+  .c-creed-body p{margin-bottom:2.6vh;}
+  .c-creed-body p:last-child{margin-bottom:0;}
+  .c-creed-body .g{color:var(--gold-bright);}
+  .c-creed-body::-webkit-scrollbar{width:6px;}
+  .c-creed-body::-webkit-scrollbar-track{background:transparent;}
+  .c-creed-body::-webkit-scrollbar-thumb{background:rgba(231,194,125,.4);border-radius:30px;}
+  @media (max-width:700px){
+    .c-who{font-size:clamp(52px,16vw,96px);} .c-jesus{font-size:clamp(48px,14.5vw,88px);}
+    .c-kick{font-size:11px;letter-spacing:.28em;margin-bottom:24px;} .c-title-wrap{padding:0 8vw;}
+    .c-creed-body{font-size:clamp(15px,4.4vw,22px);} .c-creed-kick{font-size:11px;}
+  }
+
+  /* closing creed line — 'I believe in Jesus (Saviour) Christ (King)...' Times New Roman, gold parens-words */
+  .c-ibelieve-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 7vw;z-index:5;text-align:center;}
+  .c-ibelieve{font-family:"Times New Roman",Times,serif;color:var(--bone);font-size:5vw;line-height:1.24;}
+  .c-ibelieve .g{color:var(--gold-bright);}
+  .c-ibelieve .nb{white-space:nowrap;}   /* keep 'Jesus (Saviour)', 'Christ (King)', 'our Lord (God)' together when wrapping */
+  @media (max-width:700px){ .c-ibelieve{font-size:clamp(23px,6.6vw,34px);max-width:20ch;text-wrap:balance;} .c-ibelieve .d-br{display:none;} }
+
+  /* 'But who do you say I am?' — TT Interphases bold, tighter tracking, 'say I am?' on line 2; two gold underlines draw under 'you' */
+  .c-whoami{letter-spacing:-.045em;}
+  .c-whoami .pw{position:relative;display:inline-block;color:var(--gold-bright);white-space:nowrap;}
+  .c-whoami .pw .ul{position:absolute;left:0;right:0;height:.06em;background:var(--gold-bright);border-radius:3px;transform:scaleX(0);transform-origin:left;box-shadow:0 0 7px rgba(240,173,99,.6);}
+  .c-whoami .pw .ul1{bottom:-.04em;}
+  .c-whoami .pw .ul2{bottom:-.2em;}
+  .slide.active .c-whoami .pw .ul1{animation:ulDraw .7s var(--ease-out) .9s forwards;}
+  .slide.active .c-whoami .pw .ul2{animation:ulDraw .7s var(--ease-out) 1.55s forwards;}
+  @keyframes ulDraw{to{transform:scaleX(1);}}
+
+  /* verse (Canva): Times italic, bright-gold accents + pills, soft-gold quote, letterspaced ref */
+  .c-verse-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7vw;z-index:5;text-align:center;}
+  .c-quote{font-family:"Times New Roman",Times,serif;color:var(--gold);font-size:6vw;line-height:.35;margin-bottom:2.6vw;}
+  .c-verse-body{font-family:"Times New Roman",Times,serif;font-style:italic;color:var(--bone);font-size:5vw;line-height:1.12;letter-spacing:-.01em;max-width:33ch;}
+  .c-verse-body .g{color:var(--gold-bright);}
+  .c-verse-body .pill{color:var(--gold-bright);border:.09em solid var(--gold-bright);border-radius:.7em;padding:0 .26em;white-space:nowrap;}
+  .c-verse-body sup{font-size:.5em;vertical-align:.7em;color:var(--gold-soft);font-style:normal;margin-right:.04em;}
+  /* Matthew 16 verse runs longer (4 lines like Canva) — a touch smaller than Matt 1:21, narrower so it wraps to 4 */
+  .c-verse-body.v16b{font-size:4.7vw;max-width:34ch;line-height:1.18;}
+  .c-ref{font-family:"Times New Roman",Times,serif;font-weight:400;text-transform:uppercase;letter-spacing:.42em;font-size:1.45vw;color:var(--gold);margin-top:4vw;}
+  .c-cruel-label{position:absolute;top:13%;left:0;right:0;text-align:center;font-family:"Inter",sans-serif;font-weight:600;font-size:2.6vw;color:var(--bone);z-index:6;}
+  @media (max-width:700px){
+    .c-verse-body{font-size:clamp(20px,6.6vw,30px);} .c-quote{font-size:48px;} .c-ref{font-size:13px;}
+    /* Point 2 verse must be the SAME size as Point 1 on mobile (it just wraps to more lines) */
+    .c-verse-body.v16b{font-size:clamp(20px,6.6vw,30px);line-height:1.12;max-width:none;}
+    .c-cruel-label{font-size:16px;top:10%;}
+  }
+
+  /* bold centred statement (slide 6 etc.) — TT Interphases, gold accent words, your exact line breaks */
+  .c-state-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 6vw;z-index:5;text-align:center;}
+  .c-state{font-family:'TT Interphases',system-ui,sans-serif;font-weight:800;font-size:6vw;line-height:.98;letter-spacing:-.02em;color:var(--bone);}
+  .c-state .g{color:var(--gold-bright);}
+  @media (max-width:700px){ .c-state{font-size:clamp(26px,8.4vw,40px);} .c-state-wrap{padding:0 5vw;} }
+  /* cruel-man: small serif worldview label above the statement */
+  .c-cm{display:flex;flex-direction:column;align-items:center;}
+  .c-cm-label{font-family:"Times New Roman",Times,serif;font-weight:400;font-size:1.7vw;color:var(--bone);margin-bottom:2.4vw;letter-spacing:.01em;}
+  .c-cm .c-state{font-size:5.2vw;line-height:1.12;}
+  /* desktop-only forced breaks; on a phone the text balances itself so no single-word orphan lines */
+  @media (max-width:700px){
+    .c-cm-label{font-size:15px;margin-bottom:18px;}
+    .c-cm .c-state{font-size:clamp(23px,6.8vw,34px);line-height:1.22;max-width:15ch;text-wrap:balance;}
+    .d-br{display:none;}
+  }
+  /* a full-bleed exported slide (Antwan's SVG) used for the text slides — pixel-exact, no re-drawing */
+  .svgfull{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;}
+
+  /* ---- chrome / UI ---- */
+  .topbar{position:fixed;top:3.4vmin;left:7vw;right:7vw;display:flex;justify-content:space-between;align-items:center;z-index:30;
+    font-family:var(--label);text-transform:uppercase;letter-spacing:.36em;font-size:1.35vmin;color:var(--bone-dim);}
+  .ticks{display:flex;gap:1vmin;}
+  .ticks i{width:3.2vmin;height:2px;background:#2a2f3b;transition:background .4s;}
+  .ticks i.on{background:var(--gold);}
+  .nav{position:fixed;bottom:4vmin;right:7vw;z-index:30;display:flex;align-items:center;gap:2.4vmin;}
+  .btn{font-family:var(--label);text-transform:uppercase;letter-spacing:.34em;font-size:1.5vmin;color:var(--bone);
+    border:1px solid rgba(236,230,218,.32);background:rgba(8,10,15,.25);backdrop-filter:blur(4px);
+    padding:1.4vmin 2.6vmin;border-radius:40px;display:flex;align-items:center;gap:1.4vmin;cursor:pointer;
+    transition:border-color .35s var(--ease-out), color .35s var(--ease-out), background .35s var(--ease-out), transform .16s var(--ease-out);}
+  /* Emil: buttons must feel responsive — instant press feedback */
+  .btn:active{transform:scale(.96);}
+  /* hover gated to true pointers — avoids sticky-hover stuck-lit state on phones */
+  @media (hover:hover) and (pointer:fine){
+    .btn:hover{border-color:var(--gold);color:var(--gold-soft);background:rgba(231,194,125,.08);}
+  }
+  .btn .arr{font-size:2vmin;line-height:1;}
+  .btn.prev{padding:1.4vmin 2vmin;color:var(--bone-dim);}
+  .hint{position:fixed;bottom:4.4vmin;left:7vw;z-index:30;font-family:var(--label);text-transform:uppercase;letter-spacing:.32em;font-size:1.25vmin;color:#4a5060;}
+  /* Emil: reduced motion = fewer & gentler, not zero. Keep opacity fades; drop movement & drift. */
+  @keyframes revFade{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion: reduce){
+    #grain{animation:none;}
+    .slide{filter:none;transition:opacity .45s ease, visibility .45s;}
+    .slide.active{filter:none;}
+    .slide.active .terrain{animation:none;}
+    .rv{filter:none;transform:none;}
+    .slide.active .rv{animation:revFade .5s ease forwards;}
+    .comet circle{animation:none;}
+    /* reduced motion: keep the cold end-dot visible, just stop its pulse */
+    .cold .comet circle{animation:none;opacity:.85;}
+    .summit .dot{animation:none;}
+    .notes-card{transform:none;}
+    .btn:active{transform:none;}
+    /* global moves: no drift, reveals become a plain fade */
+    .slide.active .c-title-bg .tmtn,.slide.active .c-jcl-bg .tmtn,.slide.active .c-throne-bg .tmtn,.slide.active .c-mtn,.slide.active .s-gods .gods-photo{animation:none;}
+    .slide.active .c-title-wrap>*,.slide.active .c-verse-wrap>*,.slide.active .c-point>*,.slide.active .c-jcl-wrap>.c-jcl,.slide.active .c-state-wrap .c-state,.slide.active .c-cm-label,.slide.active .c-ibelieve-wrap>.c-ibelieve,.slide.active .fake-title{animation:revFade .5s ease forwards;}
+  }
+
+  /* ---- slide: the three names — Jesus / Christ / Lord (his words ONLY, big for the room) ---- */
+  .t-three .wrap{align-items:center;text-align:center;}
+  .three{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.4vmin,22px);}
+  .three .rule-top{width:clamp(64px,8vmin,128px);height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin-bottom:clamp(16px,2.6vmin,36px);opacity:.85;}
+  .three .w{font-family:var(--display);font-weight:600;font-size:clamp(54px,13vmin,172px);line-height:1.0;letter-spacing:-.01em;color:var(--bone);}
+  .three .w.gold{color:var(--gold-soft);}
+
+  /* ---- slide: GPS reroute to reality ---- */
+  .gps-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(120,140,170,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(120,140,170,.05) 1px,transparent 1px);background-size:clamp(36px,5vmin,64px) clamp(36px,5vmin,64px);
+    -webkit-mask-image:radial-gradient(70% 58% at 50% 40%,#000,transparent 82%);mask-image:radial-gradient(70% 58% at 50% 40%,#000,transparent 82%);}
+  .gpsmap{position:absolute;left:0;right:0;top:5%;height:42%;width:100%;z-index:3;}
+  .gpsmap path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;}
+  .gpsmap .gw{stroke:var(--ash);stroke-width:3.5;opacity:.85;}
+  .slide.active .gpsmap .gw{animation:gpsDraw 1.3s var(--ease-out) .6s forwards, gpsFade .7s ease 2.2s forwards;}
+  .gpsmap .gr{stroke:var(--gold-soft);stroke-width:4;filter:drop-shadow(0 0 5px var(--ember));}
+  .slide.active .gpsmap .gr{animation:gpsDraw 1.7s var(--ease-out) 2.6s forwards;}
+  @keyframes gpsDraw{to{stroke-dashoffset:0;}}
+  @keyframes gpsFade{to{opacity:.12;}}
+  .gpsmap .gps-here{fill:var(--bone);}
+  .gpsmap .gw-end{fill:var(--ash);opacity:0;}
+  .slide.active .gpsmap .gw-end{animation:revFade .4s ease 1.6s forwards;}
+  .gpsmap .gps-pin{opacity:0;}
+  .slide.active .gpsmap .gps-pin{animation:revFade .6s ease 3.7s forwards;}
+  .gpsmap .gps-pin circle:first-child{fill:var(--gold-soft);filter:drop-shadow(0 0 6px var(--gold));}
+  .gpsmap .gps-dlabel{fill:var(--gold-soft);font-family:var(--label);text-transform:uppercase;letter-spacing:9px;font-size:22px;opacity:0;}
+  .slide.active .gpsmap .gps-dlabel{animation:revFade .6s ease 3.9s forwards;}
+  .gps-cap{position:absolute;left:0;right:0;top:52%;padding:0 8vw;text-align:center;z-index:5;}
+  /* GPS caption styled like the other slides: TT Interphases bold, bone + bright-gold accents */
+  .gps-line{font-family:'TT Interphases',system-ui,sans-serif;font-weight:800;font-size:clamp(28px,5.2vmin,60px);line-height:1.04;letter-spacing:-.02em;color:var(--bone);max-width:22ch;margin:0 auto;}
+  .gps-line b{color:var(--gold-bright);font-weight:800;}
+  @media (max-width:700px){ .gps-line{font-size:clamp(26px,6.6vw,38px);max-width:16ch;} }
+
+  /* ---- POINT 2: the 3 fake Jesuses — GPS grid bg + ONE gold animated mechanic each ---- */
+  .fake-stage{position:absolute;left:0;right:0;top:8%;height:45%;display:flex;align-items:center;justify-content:center;z-index:3;}
+  .fake-cap{position:absolute;left:0;right:0;top:50%;text-align:center;padding:0 7vw;z-index:5;}
+  /* same size as Point 1 'Jesus is Saviour' (.c-sav); tighter tracking per Antwan */
+  .fake-title{font-family:'TT Interphases',system-ui,sans-serif;font-weight:800;font-size:6.9vw;line-height:1;letter-spacing:-.045em;color:var(--bone);}
+  .fake-title .g{color:var(--gold-bright);}
+  .fake-line{font-family:'TT Interphases',system-ui,sans-serif;font-weight:600;font-size:clamp(17px,2.3vw,30px);letter-spacing:.01em;color:var(--bone-dim);margin-top:2.6vh;opacity:0;}
+  .fake-line .g{color:var(--gold-soft);}
+  .slide.active .fake-line{animation:rise 1s var(--ease-out) 1.2s forwards;}
+  @media (max-width:700px){ .fake-stage{top:11%;height:38%;} .fake-cap{top:47%;} .fake-title{font-size:clamp(30px,10.5vw,52px);} .fake-line{font-size:15px;margin-top:18px;} }
+
+  /* GENIE — Antwan's lamp SVG, TRACED stroke-by-stroke like the route; tiny gold drops from the spout. No flicker, no light burst. */
+  .lamp-wrap{position:relative;width:min(40vmin,392px);}
+  .lamp-svg{width:100%;height:auto;display:block;overflow:visible;filter:drop-shadow(0 0 5px rgba(231,194,125,.2));}
+  .lamp-svg path{stroke:var(--gold);stroke-dasharray:1;stroke-dashoffset:1;}
+  /* each stroke draws quickly; the per-path inline animation-delay staggers them left-to-right (hand-drawn, not a swipe) */
+  .slide.active .lamp-svg path{animation:lampTrace .5s var(--ease-out) forwards;}
+  @keyframes lampTrace{to{stroke-dashoffset:0;}}
+  /* gold drops over the spout opening (left tip, ~48% height) — start after the lamp draws */
+  .lamp-pour{position:absolute;left:-15%;top:-26%;width:46%;height:86%;overflow:visible;}
+  .lamp-pour .spark{fill:var(--gold-soft);opacity:0;filter:drop-shadow(0 0 5px var(--ember));}
+  .slide.active .lamp-pour .spark{animation:lampPour 3.4s var(--ease-out) 2.4s infinite;}
+  @keyframes lampPour{0%{transform:translateY(0) scale(.5);opacity:0}14%{opacity:1}48%{opacity:.8}80%{opacity:0}100%{transform:translateY(-96px) scale(1);opacity:0}}
+
+  /* AI THERAPIST — clean chat thread; bubbles slide in, typing dots pulse. No words (abstract text-lines) per the only-his-words rule. */
+  .chat-svg{width:min(44vmin,406px);height:auto;overflow:visible;filter:drop-shadow(0 0 5px rgba(231,194,125,.12));}
+  .chat-svg .bub{fill:rgba(231,194,125,.06);stroke:var(--gold);stroke-width:2.2;stroke-linejoin:round;}
+  .chat-svg .txt{stroke:var(--gold-soft);stroke-width:5;stroke-linecap:round;opacity:.6;}
+  .chat-bubble{opacity:0;transform:translateY(18px);}
+  .slide.active .chat-bubble{animation:chatIn .7s var(--ease-out) forwards;}
+  @keyframes chatIn{to{opacity:1;transform:translateY(0);}}
+  .chat-svg .tdot{fill:var(--gold-soft);}
+  .slide.active .chat-svg .tdot{animation:typingDot 1.4s var(--ease-in-out) infinite;}
+  @keyframes typingDot{0%,70%,100%{opacity:.3}35%{opacity:1}}
+
+  /* PLUSHIE — Antwan's cute lion (gold) with a halo; gentle bob; a big ROAR sound-wave that fizzles to a tiny squeak */
+  .lion-wrap{position:relative;width:min(30vmin,300px);}
+  .lion-img{width:100%;height:auto;display:block;filter:drop-shadow(0 0 8px rgba(231,194,125,.12));}
+  /* gentle up-down bob only (no scale — must never grow into the halo) */
+  .slide.active .lion-img{animation:lionBob 3.6s var(--ease-in-out) infinite;}
+  @keyframes lionBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .halo{position:absolute;left:50%;top:-11%;width:44%;transform:translateX(-50%);overflow:visible;}
+  .halo ellipse{fill:none;stroke:var(--gold-bright);stroke-width:5;filter:drop-shadow(0 0 6px var(--ember));}
+  .slide.active .halo{animation:haloFloat 3.6s var(--ease-in-out) infinite;}
+  @keyframes haloFloat{0%,100%{transform:translateX(-50%) translateY(0);opacity:.8}50%{transform:translateX(-50%) translateY(-5px);opacity:1}}
+
+  /* ---- MOBILE (portrait phones): real responsive pass ----
+     vmin type collapses to ~6px on a phone, so every size is reset to readable px;
+     buttons become proper tap targets; the 16:9 mountain shows as a full band (no trail crop). */
+  @media (max-width: 700px){
+    .wrap{padding:0 7vw;}
+    .kicker{font-size:13px;letter-spacing:.32em;gap:8px;}
+    .kicker::before{width:26px;}
+    .t-title h1{font-size:clamp(46px,17vw,78px);line-height:.92;margin-top:14px;}
+    .t-title .sub{font-size:17px;line-height:1.45;margin-top:16px;max-width:30ch;}
+    .t-verse .verse{font-size:clamp(23px,7.2vw,32px);max-width:18ch;margin-top:18px;}
+    .t-verse .ref{font-size:13px;margin-top:16px;}
+    .t-verse .one{font-size:16px;margin-top:14px;}
+    .rule{width:54px;margin-top:16px;}
+
+    /* FULL-SCREEN mountain like the other pages; the route draws up from the bottom of the screen. */
+    .terrain{inset:0;width:auto;height:auto;aspect-ratio:auto;transform:none;}
+    .slide.active .terrain{animation:none;}
+    .summit .dot{width:10px;height:10px;box-shadow:0 0 12px var(--gold),0 0 26px rgba(231,194,125,.5);}
+    .summit .lbl{font-size:11px;letter-spacing:.28em;margin-top:6px;}
+
+    .lower{left:7vw;right:auto;top:auto;bottom:13vh;}
+    .lower .idx{font-size:12px;letter-spacing:.4em;}
+    .lower .nm{font-size:38px;margin-top:5px;}
+    .lower .bar{width:120px;margin:14px 0;}
+    .more{font-size:13px;letter-spacing:.22em;padding:11px 20px;margin-top:18px;gap:8px;}
+
+    .topbar{top:16px;left:6vw;right:6vw;font-size:11px;letter-spacing:.22em;}
+    .ticks i{width:16px;}
+    .nav{bottom:20px;right:6vw;gap:12px;}
+    .btn{font-size:14px;letter-spacing:.18em;padding:13px 20px;gap:10px;}
+    .btn.prev{padding:13px 16px;}
+    .btn .arr{font-size:16px;}
+    .hint{display:none;}
+
+    .notes{padding:24px 18px;}
+    .notes-card{max-height:76vh;}
+  }
+</style>
+
+<style id="fx-pass">
+/* TITLE mask + VERSE write-on REMOVED per feedback (verse reverts to default; fixes cut-off pill) */
+
+/* POINT DIVIDERS — number STAMPS, line masks up, gold word blooms (kept) */
+@keyframes maskUp{from{clip-path:inset(100% 0 0 0);transform:translateY(10%);opacity:1}to{clip-path:inset(0 0 0 0);transform:translateY(0);opacity:1}}
+@keyframes stampIn{0%{transform:scale(1.7);opacity:0;filter:blur(3px)}55%{opacity:1}100%{transform:scale(1);opacity:1;filter:blur(0)}}
+@keyframes goldBloom{0%{text-shadow:none}50%{text-shadow:0 0 30px rgba(238,175,56,.95)}100%{text-shadow:0 0 12px rgba(238,175,56,.45)}}
+.slide.active .c-point .c-pnum{animation:stampIn .7s cubic-bezier(.2,1.3,.3,1) .15s both !important;}
+.slide.active .c-point .c-sav{animation:maskUp .9s var(--ease-out) .55s both !important;}
+.slide.active .c-point .c-sav .g{animation:goldBloom 1.1s ease 1.35s both;}
+
+/* STATEMENTS — base quietly appears, GOLD words PUNCH in rhythm (kept) */
+@keyframes fadeQuiet{from{opacity:0}to{opacity:1}}
+@keyframes wordPunch{0%{transform:scale(1.55);opacity:0}60%{opacity:1}100%{transform:scale(1);opacity:1}}
+.slide.active .c-state-wrap .c-state{animation:fadeQuiet .6s ease both !important;}
+.c-state .g{display:inline-block;}
+.slide.active .c-state .g{animation:wordPunch .55s cubic-bezier(.2,1.5,.3,1) both;}
+.slide.active .c-state .g:nth-of-type(1){animation-delay:.5s}
+.slide.active .c-state .g:nth-of-type(2){animation-delay:.85s}
+.slide.active .c-state .g:nth-of-type(3){animation-delay:1.2s}
+.slide.active .c-state .g:nth-of-type(4){animation-delay:1.55s}
+
+/* ============ FAKE-JESUS: titles off, images CENTRED, moving backgrounds ============ */
+.s-fake .fake-title{display:none !important;}
+.s-fake .fake-stage{top:0 !important;height:100% !important;}
+.fxbg{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;}
+/* genie: embers + haze (kept) */
+.fxbg.genie{background:radial-gradient(55% 50% at 50% 55%,rgba(231,194,125,.07),transparent 70%);}
+.ember2{position:absolute;bottom:-4%;width:6px;height:6px;border-radius:50%;background:var(--gold-soft);box-shadow:0 0 10px var(--ember);opacity:0;}
+.fxbg.genie .ember2{animation:emberRise 7s linear infinite;}
+@keyframes emberRise{0%{transform:translate(0,0);opacity:0}15%{opacity:.85}100%{transform:translate(24px,-105vh);opacity:0}}
+/* ai: flowing data streams (kept) */
+.dstream{position:absolute;top:-32%;width:2px;height:32%;background:linear-gradient(to bottom,transparent,rgba(159,194,212,.55),transparent);opacity:.5;}
+.fxbg.ai .dstream{animation:streamDown linear infinite;}
+@keyframes streamDown{0%{transform:translateY(-60%)}100%{transform:translateY(460%)}}
+/* plushie: NEW — slow drifting AURORA glow (replaces the cheap bokeh) */
+.aur{position:absolute;border-radius:50%;filter:blur(70px);mix-blend-mode:screen;}
+.aur.a1{width:62%;height:62%;left:-12%;top:-6%;background:radial-gradient(circle,rgba(238,175,56,.20),transparent 70%);animation:aur1 17s ease-in-out infinite alternate;}
+.aur.a2{width:56%;height:56%;right:-12%;bottom:-12%;background:radial-gradient(circle,rgba(159,194,212,.13),transparent 70%);animation:aur2 21s ease-in-out infinite alternate;}
+.aur.a3{width:48%;height:48%;left:28%;top:32%;background:radial-gradient(circle,rgba(242,217,166,.16),transparent 70%);animation:aur3 25s ease-in-out infinite alternate;}
+@keyframes aur1{to{transform:translate(22%,16%) scale(1.2)}}
+@keyframes aur2{to{transform:translate(-16%,-12%) scale(1.18)}}
+@keyframes aur3{to{transform:translate(12%,-16%) scale(1.25)}}
+
+/* ============ kept ============ */
+.chat-svg .txt{stroke-dasharray:440;stroke-dashoffset:440;}
+.slide.active .chat-svg .txt{animation:typeLine .8s steps(16,end) forwards;}
+.slide.active .chat-svg g:nth-of-type(1) .txt:nth-of-type(1){animation-delay:.7s}
+.slide.active .chat-svg g:nth-of-type(1) .txt:nth-of-type(2){animation-delay:1.0s}
+.slide.active .chat-svg g:nth-of-type(2) .txt:nth-of-type(1){animation-delay:1.6s}
+.slide.active .chat-svg g:nth-of-type(2) .txt:nth-of-type(2){animation-delay:1.9s}
+@keyframes typeLine{to{stroke-dashoffset:0}}
+.smoke{position:absolute;left:-8%;top:34%;width:30%;aspect-ratio:1;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(231,194,125,.45),rgba(231,194,125,0) 70%);filter:blur(9px);opacity:0;}
+.slide.active .smoke{animation:smoke 4.6s ease-out infinite;}
+@keyframes smoke{0%{transform:translate(0,0) scale(.35);opacity:0}18%{opacity:.65}100%{transform:translate(-46px,-230px) scale(2.3);opacity:0}}
+.dust{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--gold-soft);box-shadow:0 0 9px var(--gold);opacity:0;pointer-events:none;z-index:4;}
+.slide.active .dust{animation:dust 6.2s ease-in-out infinite;}
+@keyframes dust{0%{transform:translateY(24px);opacity:0}30%{opacity:.9}100%{transform:translateY(-70px);opacity:0}}
+.c-ibelieve .g{opacity:.22;}
+.slide.active .c-ibelieve .g{animation:ignite 1s var(--ease-out) both;}
+.slide.active .c-ibelieve .nb:nth-of-type(1) .g{animation-delay:.6s}
+.slide.active .c-ibelieve .nb:nth-of-type(2) .g{animation-delay:1.2s}
+.slide.active .c-ibelieve .nb:nth-of-type(3) .g{animation-delay:1.8s}
+@keyframes ignite{0%{opacity:.22;text-shadow:none}55%{opacity:1;text-shadow:0 0 24px rgba(238,175,56,.95)}100%{opacity:1;text-shadow:0 0 10px rgba(238,175,56,.45)}}
+.slide{filter:blur(16px);transition:opacity 1.1s var(--ease-out),visibility 1.1s,filter 1.1s var(--ease-out);}
+.slide.active{filter:blur(0);}
+</style>
+<link rel="manifest" href="./manifest.json">
+</head>
+<body>
+<div id="grain"></div>
+<!-- shared SVG filter (one definition, referenced by every route) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter><linearGradient id="gbeamGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fbe9c4" stop-opacity=".95"/><stop offset=".4" stop-color="#e7c27d" stop-opacity=".5"/><stop offset="1" stop-color="#e7c27d" stop-opacity="0"/></linearGradient><linearGradient id="gconeGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f2d9a6" stop-opacity=".5"/><stop offset="1" stop-color="#f2d9a6" stop-opacity="0"/></linearGradient></defs></svg>
+
+<!-- SLIDE 1 — TITLE (rebuilt as responsive HTML in TT Interphases — matches Canva, reflows to fill a phone) -->
+<section class="slide active c-title" data-type="text">
+  <div class="c-title-bg"><div class="tmtn"></div><div class="tatmos"></div></div>
+  <div class="c-title-wrap">
+    <div class="c-kick">The Apostles&rsquo; Creed &middot; Part 4</div>
+    <div class="c-who">Who is</div>
+    <div class="c-jesus">Jesus?</div>
+  </div>
+</section>
+
+<!-- SLIDE 2 — Jesus / Christ / Lord (responsive HTML in TT Interphases; bone words, gold slashes) -->
+<section class="slide" data-type="text">
+  <div class="c-jcl-bg"><div class="tmtn"></div><div class="tatmos"></div></div>
+  <div class="c-jcl-wrap">
+    <div class="c-jcl"><span class="w">Jesus</span><span class="sl">/</span><span class="w">Christ</span><span class="sl">/</span><span class="w">Lord</span></div>
+  </div>
+</section>
+
+<!-- SLIDE: The Apostles' Creed (Canva slide 3) — Times New Roman, scrollable, gold Jesus line -->
+<section class="slide c-creed" data-type="text">
+  <div class="c-mtn"></div><div class="c-atmos"></div>
+  <div class="c-creed-wrap">
+    <div class="c-creed-kick rv d1">The Apostles’ Creed</div>
+    <div class="c-creed-body rv d2">
+      <p>I believe in God, the Father almighty, creator of heaven and earth.</p>
+      <p><span class="g">I believe in Jesus Christ, his only Son, our Lord,</span> who was conceived by the Holy Spirit and born of the virgin Mary.</p>
+      <p>He suffered under Pontius Pilate, was crucified, died, and was buried; he descended to hell.</p>
+      <p>The third day he rose again from the dead. He ascended to heaven and is seated at the right hand of God the Father almighty.</p>
+      <p>From there he will come to judge the living and the dead.</p>
+      <p>I believe in the Holy Spirit, the holy catholic* church, the communion of saints, the forgiveness of sins, the resurrection of the body, and the life everlasting.</p>
+      <p>Amen.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4 — Jesus is Saviour (responsive HTML in TT Interphases; 'Jesus is' bone + 'Saviour' gold) -->
+<section class="slide" data-type="text">
+  <div class="c-jcl-bg"><div class="tmtn"></div><div class="tatmos"></div></div>
+  <div class="c-jcl-wrap">
+    <div class="c-point">
+      <div class="c-pnum">1</div>
+      <div class="c-sav">Jesus is <span class="g">Saviour</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5 — Matthew 1:21 verse (responsive HTML; Times italic, gold accents + gold pills on Jesus/save) -->
+<section class="slide" data-type="text">
+  <div class="c-jcl-bg"><div class="tmtn"></div><div class="tatmos"></div></div>
+  <div class="c-verse-wrap">
+    <div class="c-quote">&ldquo;</div>
+    <div class="c-verse-body">&ldquo;&hellip;you are to <span class="g">name</span> him <span class="pill">Jesus</span>, for he will <span class="pill">save</span> his people from their <span class="g">sins</span>.&rdquo;</div>
+    <div class="c-ref">Matthew 1 : 21</div>
+  </div>
+</section>
+
+<!-- SLIDE 6 — Aren't Christians narrow-minded? (responsive HTML in TT Interphases; gold on narrow-minded?/all/same) -->
+<section class="slide" data-type="text">
+  <div class="c-jcl-bg"><div class="tmtn"></div><div class="tatmos"></div></div>
+  <div class="c-state-wrap">
+    <div class="c-state">Aren&rsquo;t Christians<br><span class="g">narrow-minded?</span><br>Don&rsquo;t <span class="g">all</span> roads lead to<br>the <span class="g">same</span> God?</div>
+  </div>
+</section>
+
+<!-- SLIDE: GPS reroute to reality -->
+<section class="slide s-gps" data-type="text">
+  <div class="bg darkbg"></div>
+  <div class="gps-grid"></div>
+  <svg class="gpsmap" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet">
+    <text class="gps-dlabel" x="500" y="96" text-anchor="middle">Reality</text>
+    <path class="gw" pathLength="1" d="M500,560 C542,470 622,452 688,410 C768,360 820,372 856,300"/>
+    <circle class="gw-end" cx="856" cy="300" r="6"/>
+    <path class="gr" pathLength="1" d="M500,560 C484,470 512,430 500,360 C490,300 506,250 500,150"/>
+    <circle class="gps-here" cx="500" cy="560" r="7"/>
+    <g class="gps-pin"><circle cx="500" cy="140" r="11"/><circle cx="500" cy="140" r="4.5" fill="#fff"/></g>
+  </svg>
+  <div class="gps-cap">
+    <div class="gps-line rv d1">Facts act like a GPS &mdash; they route you to <b>reality</b>, even if you hate the <b>destination</b>.</div>
+  </div>
+</section>
+
+<!-- SLIDES: GOD — who's at the top (Canva 8-10): one God / many gods / no god -->
+<section class="slide s-gods gods-one" data-type="gods">
+  <div class="bg gods-photo"></div><div class="gods-atmos"></div>
+  <svg class="gbeams" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g transform="translate(960,300)">
+      <polygon class="gcone" points="0,0 -150,-300 150,-300"/>
+      <rect class="gbeam gglow" x="-13" y="-360" width="26" height="360"/>
+      <rect class="gbeam gcore" x="-5" y="-360" width="10" height="360"/>
+      <circle class="gstar" cx="0" cy="0" r="8"/>
+    </g>
+  </svg>
+  <div class="gname">Christianity</div>
+  <div class="gsub">One God</div>
+</section>
+
+<section class="slide s-gods gods-many" data-type="gods">
+  <div class="bg gods-photo"></div><div class="gods-atmos"></div>
+  <svg class="gbeams" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g class="gmany" transform="translate(960,300)">
+      <g transform="rotate(-46)"><rect class="gbeam gglow flick" x="-8" y="-300" width="16" height="300"/><rect class="gbeam gcore flick" x="-3" y="-300" width="6" height="300"/></g>
+      <g transform="rotate(-34)"><rect class="gbeam gglow flick" x="-8" y="-320" width="16" height="320"/><rect class="gbeam gcore flick" x="-3" y="-320" width="6" height="320"/></g>
+      <g transform="rotate(-22)"><rect class="gbeam gglow flick" x="-8" y="-340" width="16" height="340"/><rect class="gbeam gcore flick" x="-3" y="-340" width="6" height="340"/></g>
+      <g transform="rotate(-11)"><rect class="gbeam gglow flick" x="-8" y="-330" width="16" height="330"/><rect class="gbeam gcore flick" x="-3" y="-330" width="6" height="330"/></g>
+      <g transform="rotate(0)"><rect class="gbeam gglow flick" x="-8" y="-350" width="16" height="350"/><rect class="gbeam gcore flick" x="-3" y="-350" width="6" height="350"/></g>
+      <g transform="rotate(11)"><rect class="gbeam gglow flick" x="-8" y="-330" width="16" height="330"/><rect class="gbeam gcore flick" x="-3" y="-330" width="6" height="330"/></g>
+      <g transform="rotate(22)"><rect class="gbeam gglow flick" x="-8" y="-340" width="16" height="340"/><rect class="gbeam gcore flick" x="-3" y="-340" width="6" height="340"/></g>
+      <g transform="rotate(34)"><rect class="gbeam gglow flick" x="-8" y="-320" width="16" height="320"/><rect class="gbeam gcore flick" x="-3" y="-320" width="6" height="320"/></g>
+      <g transform="rotate(46)"><rect class="gbeam gglow flick" x="-8" y="-300" width="16" height="300"/><rect class="gbeam gcore flick" x="-3" y="-300" width="6" height="300"/></g>
+    </g>
+  </svg>
+  <div class="gname">Hinduism</div>
+  <div class="gsub">Many Gods</div>
+</section>
+
+<section class="slide s-gods gods-none" data-type="gods">
+  <div class="bg gods-photo"></div><div class="gods-atmos"></div>
+  <div class="gname">Buddhism</div>
+  <div class="gsub">No God</div>
+</section>
+
+<!-- SLIDE 3 — ROUTE: ISLAM -->
+<section class="slide s-route" data-type="route">
+  <div class="terrain">
+    <div class="bg photo"></div><div class="atmos"></div><div class="drift"></div>
+    <div class="summit"><div class="dot"></div><div class="lbl">The Summit</div></div>
+    <svg class="map" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+      <g class="routeg">
+        <path class="rglow" pathLength="1" d="M784,856 C739,823 688,807 666,761 C640,715 691,684 646,643 C611,612 621,576 576,553 C538,532 528,504 506,478 C490,460 486,440 483,419"/>
+        <path class="rcore" pathLength="1" d="M784,856 C739,823 688,807 666,761 C640,715 691,684 646,643 C611,612 621,576 576,553 C538,532 528,504 506,478 C490,460 486,440 483,419"/>
+        <g class="emberG"></g>
+        <g class="comet"><circle r="9"/></g>
+      </g>
+    </svg>
+  </div>
+  <div class="lower">
+    <div class="idx">Route 01</div>
+    <div class="nm">Islam</div>
+    <div class="bar"></div>
+    <button class="more" type="button" aria-label="Details"><span class="more-i">ⓘ</span></button>
+  </div>
+  <div class="notes">
+    <div class="notes-card">
+      <button class="notes-x" type="button">Close&nbsp;✕</button>
+      <div class="ntag">Route 01 — Islam</div>
+      <h3>The way to the top</h3>
+      <p>There are two ways up:</p>
+      <ol>
+        <li>Be a good person <span class="src">Quran 23:102</span> — but you are still not guaranteed heaven. On Judgment Day your good has to outweigh your bad, and you hope Allah lets you in.</li>
+        <li>The only way to be sure of heaven is to die killing for Allah. <span class="src">Quran 9:111 · Tirmidhi 1663</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4 — ROUTE: ATHEISM (right flank; Islam's dead trail persists on the left) -->
+<section class="slide s-route" data-type="route">
+  <div class="terrain">
+    <div class="bg photo"></div><div class="atmos"></div><div class="drift"></div>
+    <div class="summit"><div class="dot"></div><div class="lbl">The Summit</div></div>
+    <svg class="map" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+      <g class="routeg">
+        <!-- Islam's road: line goes ash, gold dot keeps flickering as the beacon -->
+        <path class="ghost-route" d="M784,856 C739,823 688,807 666,761 C640,715 691,684 646,643 C611,612 621,576 576,553 C538,532 528,504 506,478 C490,460 486,440 483,419"/>
+        <circle class="beacon" cx="483" cy="419" r="6.5"/>
+        <!-- Atheism's road: veers right and stays low, peeling off into the void -->
+        <path class="rglow" pathLength="1" d="M800,859 C870,824 906,812 900,758 C894,706 952,712 982,672 C1012,632 980,600 1024,572 C1072,542 1108,560 1128,514 C1146,474 1196,486 1244,470"/>
+        <path class="rcore" pathLength="1" d="M800,859 C870,824 906,812 900,758 C894,706 952,712 982,672 C1012,632 980,600 1024,572 C1072,542 1108,560 1128,514 C1146,474 1196,486 1244,470"/>
+        <g class="emberG"></g>
+        <g class="comet"><circle r="9"/></g>
+      </g>
+    </svg>
+  </div>
+  <div class="lower">
+    <div class="idx">Route 02</div>
+    <div class="nm">Atheism</div>
+    <div class="bar"></div>
+    <button class="more" type="button" aria-label="Details"><span class="more-i">ⓘ</span></button>
+  </div>
+  <div class="notes">
+    <div class="notes-card">
+      <button class="notes-x" type="button">Close&nbsp;✕</button>
+      <div class="ntag">Route 02 — Atheism</div>
+      <h3>The way to the top</h3>
+      <p>There is no top. Atheism says there’s no God and nothing after death. You live, you die, you end — and you just make up your own meaning while you’re alive.</p>
+      <p>It has two specific problems:</p>
+      <ol>
+        <li><b>No ultimate hope</b> — nothing comes after the grave, so you’ll never see the people you’ve lost again.</li>
+        <li><b>No ultimate justice</b> — if there’s no judgment, evil never gets answered for.</li>
+      </ol>
+      <p class="punch">The cruel man who did evil dies comfortably in his bed and wins; the loving mother who buries her child simply loses her — forever. Atheism can fix neither.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 13 — Cruel man / loving mother (responsive HTML in TT Interphases; gold on evil/wins/mother/loses) -->
+<section class="slide" data-type="text">
+  <div class="c-jcl-bg"><div class="tmtn"></div><div class="tatmos"></div></div>
+  <div class="c-state-wrap">
+    <div class="c-cm">
+      <div class="c-cm-label">Atheism</div>
+      <div class="c-state">The cruel man who did <span class="g">evil</span> dies <br class="d-br">comfortably in his bed and <br class="d-br"><span class="g">wins</span> &amp; the loving <span class="g">mother</span> who <br class="d-br">buries her child simply <span class="g">loses</span> <br class="d-br">her - forever.</div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5 — ROUTE: CHRISTIANITY (the true road — winds up the centre to the summit) -->
+<section class="slide s-route" data-type="route">
+  <div class="terrain">
+    <div class="bg photo"></div><div class="atmos"></div><div class="drift"></div>
+    <div class="summit"><div class="dot"></div><div class="lbl">The Summit</div></div>
+    <svg class="map" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+      <g class="routeg">
+        <path class="ghost-route" d="M784,856 C739,823 688,807 666,761 C640,715 691,684 646,643 C611,612 621,576 576,553 C538,532 528,504 506,478 C490,460 486,440 483,419"/>
+        <circle class="beacon" cx="483" cy="419" r="6.5"/>
+        <path class="ghost-route" d="M800,859 C870,824 906,812 900,758 C894,706 952,712 982,672 C1012,632 980,600 1024,572 C1072,542 1108,560 1128,514 C1146,474 1196,486 1244,470"/>
+        <circle class="beacon" cx="1244" cy="470" r="6.5"/>
+        <path class="rglow" pathLength="1" d="M797,859 C762,787 762,753 778,694 C797,627 842,604 816,540 C794,486 752,465 787,388 C813,332 838,314 803,247 C789,206 791,154 785,124"/>
+        <path class="rcore" pathLength="1" d="M797,859 C762,787 762,753 778,694 C797,627 842,604 816,540 C794,486 752,465 787,388 C813,332 838,314 803,247 C789,206 791,154 785,124"/>
+        <g class="emberG"></g>
+        <g class="comet"><circle r="9"/></g>
+      </g>
+    </svg>
+  </div>
+  <div class="lower">
+    <div class="idx">Route 03</div>
+    <div class="nm">Christianity</div>
+    <div class="bar"></div>
+    <button class="more" type="button" aria-label="Details"><span class="more-i">ⓘ</span></button>
+  </div>
+  <div class="notes">
+    <div class="notes-card">
+      <button class="notes-x" type="button">Close&nbsp;✕</button>
+      <div class="ntag">Route 03 — Christianity</div>
+      <h3>The way to the top</h3>
+      <p><b>Saved from:</b> sin.</p>
+      <p><b>How:</b> Jesus alone. We can’t fix ourselves — it’s not our good works but His, what He did for us on the cross. It’s grace.</p>
+      <p class="punch">And there is a guarantee: believe in Jesus, make Him your Lord and Saviour, and you will be saved.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== POINT 2 — CHRIST IS KING (your SVGs) ===== -->
+<!-- SLIDE 15 — POINT 2: Christ is King (throne bg; 'Christ is' bone + 'King' gold; point number 2) -->
+<section class="slide" data-type="text">
+  <div class="c-jcl-bg"><div class="tmtn"></div><div class="tatmos"></div></div>
+  <div class="c-jcl-wrap">
+    <div class="c-point">
+      <div class="c-pnum">2</div>
+      <div class="c-sav">Christ is <span class="g">King</span></div>
+    </div>
+  </div>
+</section>
+<!-- SLIDE 16 — Matthew 16:15-16 verse (Point 2: crown background, same as 'Christ is King') -->
+<section class="slide" data-type="text">
+  <div class="c-jcl-bg"><div class="tmtn"></div><div class="tatmos"></div></div>
+  <div class="c-verse-wrap">
+    <div class="c-quote">&ldquo;</div>
+    <div class="c-verse-body v16b"><sup>15</sup>Then he asked them, &ldquo;But <span class="g">who</span> do you say I am?&rdquo; <sup>16</sup>Simon Peter answered, &ldquo;You are the <span class="pill">Messiah/the Christ</span>, the Son of the living <span class="g">God</span>.&rdquo;</div>
+    <div class="c-ref">Matthew 16 : 15-16</div>
+  </div>
+</section>
+<!-- SLIDE 17 — Genie Jesus (GPS grid; lamp pours gold, blooms, then goes cold) -->
+<section class="slide s-fake" data-type="text">
+  <div class="bg darkbg"></div>
+  <div class="gps-grid"></div>
+  <div class="fake-stage">
+    <div class="lamp-wrap">
+      <svg class="lamp-svg" viewBox="420.4 244.4 599.6 320.9" aria-hidden="true"><defs><clipPath id="fae15e7215"><path pathLength="1" d="M 719 256.320312 L 752 256.320312 L 752 288 L 719 288 Z M 719 256.320312 " clip-rule="nonzero" style="animation-delay:825ms"/></clipPath><clipPath id="e4043c1234"><path pathLength="1" d="M 667 501 L 812 501 L 812 553.320312 L 667 553.320312 Z M 667 501 " clip-rule="nonzero" style="animation-delay:330ms"/></clipPath></defs><g clip-path="url(#fae15e7215)"><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 194.820202 103.119991 C 194.820202 103.558707 194.77792 103.993574 194.691434 104.424592 C 194.604948 104.855611 194.478101 105.275084 194.310895 105.681088 C 194.141766 106.085168 193.936121 106.47193 193.692038 106.837526 C 193.447955 107.201198 193.171199 107.539855 192.859849 107.84965 C 192.550421 108.161369 192.212164 108.438452 191.847 108.682824 C 191.481836 108.927196 191.095531 109.133085 190.690007 109.300489 C 190.284483 109.467894 189.865506 109.59489 189.434997 109.681479 C 189.004488 109.768067 188.570135 109.8104 188.130017 109.8104 C 187.689898 109.8104 187.255545 109.768067 186.825036 109.681479 C 186.394527 109.59489 185.97555 109.467894 185.570026 109.300489 C 185.164502 109.133085 184.778197 108.927196 184.413033 108.682824 C 184.047869 108.438452 183.709612 108.161369 183.400184 107.84965 C 183.088834 107.539855 182.812078 107.201198 182.567995 106.837526 C 182.323912 106.47193 182.118267 106.085168 181.949138 105.681088 C 181.781932 105.275084 181.655085 104.855611 181.568599 104.424592 C 181.482113 103.993574 181.439831 103.558707 181.439831 103.119991 C 181.439831 102.681276 181.482113 102.246409 181.568599 101.815391 C 181.655085 101.384372 181.781932 100.964899 181.949138 100.558895 C 182.118267 100.154815 182.323912 99.768053 182.567995 99.402457 C 182.812078 99.038785 183.088834 98.700127 183.400184 98.390333 C 183.709612 98.078614 184.047869 97.801531 184.413033 97.557158 C 184.778197 97.312786 185.164502 97.106898 185.570026 96.939493 C 185.97555 96.772089 186.394527 96.645092 186.825036 96.558504 C 187.255545 96.471915 187.689898 96.429583 188.130017 96.429583 C 188.570135 96.429583 189.004488 96.471915 189.434997 96.558504 C 189.865506 96.645092 190.284483 96.772089 190.690007 96.939493 C 191.095531 97.106898 191.481836 97.312786 191.847 97.557158 C 192.212164 97.801531 192.550421 98.078614 192.859849 98.390333 C 193.171199 98.700127 193.447955 99.038785 193.692038 99.402457 C 193.936121 99.768053 194.141766 100.154815 194.310895 100.558895 C 194.478101 100.964899 194.604948 101.384372 194.691434 101.815391 C 194.77792 102.246409 194.820202 102.681276 194.820202 103.119991 Z M 194.820202 103.119991 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:880ms"/></g><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 317.380714 157.239756 C 317.275009 155.619588 317.027082 154.020586 316.631167 152.444674 C 316.237175 150.868763 315.702882 149.34288 315.032134 147.863178 C 314.359464 146.385401 313.558025 144.978818 312.631662 143.645354 C 311.703377 142.311891 310.663621 141.074637 309.510473 139.929744 C 300.070027 130.599347 285.35969 130.489668 276.159484 134.270701 C 269.999747 136.789466 263.69971 142.119472 262.940553 142.760227 C 257.230544 147.639972 256.300337 150.38964 252.239331 151.569168 C 247.949617 152.829512 244.44981 151.090045 237.450196 148.109475 C 232.320605 145.929368 224.659853 142.810256 214.800429 139.300533 C 214.615926 137.308997 214.120071 135.398276 213.312867 133.570296 C 212.503741 131.740391 211.427469 130.087512 210.080206 128.609735 C 204.889114 123.239321 197.420553 123.489465 186.010145 123.889697 C 176.54087 124.209112 171.090319 124.480423 167.010094 128.759821 C 165.733943 130.176025 164.719172 131.761558 163.965781 133.51257 C 163.21239 135.263583 162.76074 137.089639 162.610831 138.990739 C 159.531923 141.451778 156.278121 143.656899 152.849425 145.600331 C 145.413537 149.61804 137.550983 152.448523 129.259842 154.089857 C 114.910826 156.610546 109.120096 151.700013 91.809409 149.689235 C 85.839941 149.017692 79.853176 148.800259 73.849114 149.042707 C 67.846974 149.283231 61.896726 149.979787 56.000291 151.130453 C 50.799589 155.729267 45.46051 160.220326 40.409717 164.959605 C 42.410431 165.459895 46.119726 164.059085 48.299178 163.74929 C 51.099408 163.349058 53.899638 163.06043 56.719087 162.869935 C 62.348376 162.479325 67.971899 162.538975 73.589656 163.050809 C 79.170897 163.516463 84.652198 164.518966 90.035481 166.056394 C 95.420687 167.595746 100.606013 169.639235 105.589538 172.190711 L 106.779204 172.829542 C 118.77964 179.379484 128.779363 188.969647 139.290316 197.670833 C 152.069128 208.240408 167.209973 217.94987 184.230451 218.910041 C 210.560685 220.399364 239.700759 200.649479 255.029952 177.690046 C 264.030279 164.230337 267.439756 150.859142 281.460125 145.910126 C 283.810627 145.0808 293.76999 141.559532 300.650445 147.17047 C 306.650663 152.040595 308.439966 162.300375 303.800463 168.87918 C 300.010447 174.239973 292.330475 176.589409 285.050262 174.530526 C 285.109841 174.30732 285.157889 174.08219 285.194406 173.853211 C 285.230922 173.626157 285.255907 173.397178 285.267438 173.166275 C 285.280892 172.937297 285.280892 172.706394 285.271282 172.475491 C 285.259751 172.244588 285.236688 172.01561 285.200171 171.788555 C 285.165577 171.559577 285.119451 171.334446 285.061793 171.11124 C 285.002214 170.888034 284.933025 170.668677 284.852305 170.453167 C 284.769662 170.235734 284.67741 170.025997 284.575549 169.818185 C 284.471766 169.612297 284.358373 169.412181 284.233448 169.217838 C 284.110446 169.023494 283.975912 168.834924 283.83369 168.65405 C 283.689546 168.473176 283.537715 168.299999 283.376274 168.136443 C 283.214833 167.970963 283.045705 167.815103 282.868889 167.666941 C 282.69015 167.520702 282.505647 167.38216 282.313455 167.25324 C 282.121264 167.126243 281.923306 167.008868 281.719583 166.901113 C 281.51586 166.793358 281.306372 166.695225 281.093039 166.61056 C 280.877785 166.523972 280.660608 166.448928 280.439588 166.38543 C 280.216646 166.321932 279.991782 166.271903 279.764996 166.231495 C 279.53821 166.191087 279.309502 166.162224 279.078872 166.146831 C 278.848243 166.129513 278.619535 166.125664 278.388905 166.133361 C 278.158275 166.141058 277.927645 166.1603 277.698938 166.193011 C 277.47023 166.223798 277.245366 166.26613 277.020502 166.321932 C 276.795638 166.375809 276.576539 166.443156 276.359363 166.520123 C 276.142186 166.599015 275.928854 166.687528 275.721287 166.787586 C 275.511798 166.887644 275.309997 166.997322 275.113962 167.118546 C 274.917927 167.23977 274.727657 167.370615 274.545075 167.511081 C 274.362493 167.651547 274.185677 167.801634 274.018471 167.959417 C 273.851264 168.119125 273.693667 168.284605 273.543758 168.459707 C 273.391926 168.636732 273.251627 168.817606 273.120936 169.008101 C 272.990246 169.198596 272.869165 169.394863 272.757694 169.596903 C 272.648145 169.798943 272.546284 170.006755 272.457876 170.218416 C 272.369468 170.432001 272.290669 170.649435 272.223402 170.868792 C 272.156135 171.090074 272.102321 171.31328 272.058117 171.540335 C 272.013913 171.767389 271.983163 171.994444 271.963944 172.225346 C 271.942802 172.454325 271.935115 172.685228 271.938959 172.916131 C 271.942802 173.147033 271.9601 173.376012 271.987007 173.60499 C 272.015835 173.833969 272.054274 174.061023 272.106165 174.286154 C 272.158057 174.511284 272.219558 174.732566 272.294513 174.951923 C 272.369468 175.169357 272.454032 175.382942 272.552049 175.592679 C 272.648145 175.802415 272.755772 176.006379 272.873009 176.204571 C 272.990246 176.402763 273.119014 176.595182 273.25547 176.779904 C 273.393848 176.964626 273.539914 177.143576 273.697511 177.312904 C 273.853186 177.482233 274.016549 177.643865 274.189521 177.7978 C 274.362493 177.949811 274.543153 178.094125 274.731501 178.226895 C 274.917927 178.361588 275.113962 178.484736 275.313841 178.600187 C 275.51372 178.713715 275.719365 178.817621 275.930776 178.909982 C 276.142186 179.002343 276.357441 179.083159 276.578461 179.154354 C 276.797559 179.223625 277.020502 179.283275 277.247288 179.329455 C 277.472152 179.37756 277.700859 179.412196 277.929567 179.435286 C 278.158275 179.458376 278.388905 179.469921 278.619535 179.469921 C 279.178812 179.4603 279.72848 179.383333 280.27046 179.239018 C 280.891238 180.06642 281.602347 180.811082 282.399941 181.469154 C 289.830064 187.470703 301.870861 183.599233 308.520686 178.009461 C 317.830442 170.21072 317.430684 158.409663 317.380714 157.239756 Z M 317.380714 157.239756 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:55ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 40.000349 165.379079 C 42.129831 165.219371 45.26063 165.000013 49.000677 164.749869 C 51.149378 164.609403 55.569782 164.359258 57.879924 164.19955 C 63.576479 163.793546 69.267269 163.870514 74.950371 164.430453 C 80.314436 165.088526 85.570873 166.24304 90.717761 167.893995 C 95.866571 169.54495 100.81358 171.663483 105.56071 174.249594 C 106.100768 174.530526 106.490916 174.749883 106.750375 174.890349 C 123.159684 183.889785 135.509909 196.210373 139.259565 199.729716 C 146.259179 206.279659 157.790668 214.320848 177.670956 219.729746 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:0ms"/><g clip-path="url(#e4043c1234)"><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 200.299582 217.389931 C 200.432194 218.121123 200.593635 218.844619 200.781982 219.562341 C 200.97033 220.281988 201.187506 220.99009 201.431589 221.69242 C 201.677595 222.392825 201.948585 223.083609 202.248403 223.762848 C 202.5463 224.442087 202.871104 225.109781 203.222814 225.764005 C 203.574525 226.41823 203.95122 227.058985 204.3529 227.682423 C 204.752658 228.307784 205.179323 228.915828 205.62713 229.506555 C 206.076858 230.097281 206.547727 230.670689 207.043581 231.224856 C 207.537513 231.779023 208.052586 232.313948 208.586879 232.827706 C 209.123093 233.341465 209.678526 233.834058 210.253179 234.30356 C 210.827831 234.774986 211.419781 235.221398 212.03095 235.64472 C 212.640197 236.069966 213.264819 236.468274 213.906739 236.843491 C 214.546737 237.218708 215.20211 237.566986 215.870936 237.89025 C 216.53784 238.215438 217.218198 238.511763 217.910088 238.78115 C 218.601977 239.052461 219.303476 239.294908 220.014584 239.508494 C 220.725693 239.724003 221.442567 239.910649 222.169051 240.070357 C 222.893613 240.228141 223.623941 240.358985 224.360034 240.459043 L 155.799565 240.689946 C 157.471631 240.131931 159.093727 239.454616 160.665853 238.658002 C 162.237979 237.863311 163.742839 236.957018 165.182353 235.941046 C 166.621867 234.925073 167.980661 233.809043 169.256813 232.594879 C 170.532964 231.378791 171.714942 230.078039 172.800824 228.690698 C 175.230124 225.515785 177.061709 222.025304 178.289812 218.219257 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:385ms"/></g><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 50.999468 155.550317 C 57.929893 154.234171 64.92182 153.531842 71.975247 153.439481 C 79.028675 153.34712 86.037898 153.866651 92.999074 154.999999 C 100.348477 156.287282 107.534516 158.184533 114.559115 160.689828 C 151.060122 172.739105 163.129748 178.069111 171.699566 180.539771 C 187.699508 185.159751 212.499897 185.910185 249.700482 166.320008 " stroke="#000000" stroke-width="2" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:110ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 162.570471 139.00036 C 168.161321 140.389625 173.829048 141.334402 179.569808 141.830843 C 186.913445 142.463902 194.247472 142.359995 201.569967 141.519124 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:550ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 170.84047 126.000533 C 170.871221 125.463684 170.926957 124.930684 171.007677 124.399607 C 171.088397 123.868531 171.194103 123.341303 171.322871 122.821771 C 171.453561 122.300316 171.607314 121.786557 171.786053 121.278571 C 171.962869 120.772509 172.16467 120.276068 172.389534 119.787324 C 172.612476 119.29858 172.860403 118.823305 173.129471 118.357651 C 173.396617 117.891997 173.686826 117.441737 173.998177 117.003021 C 174.309527 116.56623 174.640096 116.142908 174.989885 115.736904 C 175.341595 115.328976 175.710603 114.94029 176.096908 114.566997 C 176.483212 114.195628 176.886815 113.841577 177.307714 113.506768 C 177.726691 113.171959 178.161044 112.856392 178.610772 112.561991 C 179.0605 112.26759 179.52176 111.996279 179.996473 111.74421 C 180.471186 111.494066 180.95743 111.265087 181.453284 111.059199 C 181.949138 110.85331 182.454602 110.672437 182.967753 110.512729 C 183.480905 110.354945 183.999822 110.220252 184.524504 110.110573 C 185.051109 109.99897 185.581557 109.914306 186.113928 109.854656 C 186.64822 109.793082 187.182513 109.758446 187.720649 109.746901 C 188.256863 109.735356 188.793077 109.75075 189.329292 109.791158 C 189.865506 109.829641 190.397876 109.89314 190.926403 109.983577 C 191.456851 110.072089 191.981534 110.185617 192.500451 110.324158 C 193.019368 110.4627 193.530597 110.624332 194.034139 110.810978 C 194.537681 110.9957 195.031613 111.205437 195.515935 111.438264 C 196.000258 111.669167 196.473049 111.92316 196.934309 112.200243 C 197.393646 112.477327 197.841452 112.773652 198.273883 113.091143 C 198.706314 113.410559 199.12337 113.747292 199.52505 114.103267 C 199.92673 114.461166 200.311113 114.836383 200.676277 115.228918 C 201.043363 115.621453 201.391229 116.031305 201.717955 116.454627 C 202.046602 116.879873 202.354109 117.320513 202.640474 117.774621 C 202.928761 118.22873 203.193985 118.694384 203.436147 119.173507 C 203.68023 119.652631 203.90125 120.141375 204.099207 120.63974 C 204.297165 121.140029 204.470137 121.648016 204.621968 122.161774 C 204.771878 122.677457 204.896802 123.198913 204.998663 123.728065 C 205.100525 124.255293 205.177402 124.786369 205.229293 125.31937 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:660ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 190.830307 229.460374 L 205.029414 229.460374 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:990ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 276.999361 133.93012 C 278.275512 133.799275 279.507459 133.495253 280.697125 133.018054 C 281.888712 132.540854 282.988047 131.907796 284.000896 131.120802 C 284.442937 130.826401 284.854227 130.491592 285.234766 130.120224 C 285.615305 129.748855 285.957406 129.344775 286.261068 128.907984 C 286.564731 128.473117 286.826111 128.011312 287.043288 127.526416 C 287.262386 127.04152 287.431514 126.539306 287.554517 126.023623 C 287.679441 125.506016 287.752474 124.980712 287.777459 124.449636 C 287.802444 123.91856 287.775537 123.389407 287.700583 122.864104 C 287.62755 122.336876 287.502625 121.821193 287.331575 121.318979 C 287.160524 120.814841 286.943348 120.33187 286.680046 119.870064 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1485ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 197.199533 109.210052 C 198.35076 109.650692 199.640365 110.129815 201.06066 110.630104 " stroke="#000000" stroke-width="1.03" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1045ms"/><path pathLength="1" fill="#000000" d="M 776.8125 290.921875 C 781.6875 292.328125 786.574219 293.597656 791.46875 294.734375 C 791.601562 294.765625 791.726562 294.820312 791.839844 294.902344 C 791.953125 294.980469 792.046875 295.082031 792.121094 295.199219 C 792.191406 295.316406 792.242188 295.441406 792.261719 295.578125 C 792.285156 295.714844 792.28125 295.851562 792.25 295.988281 C 792.21875 296.121094 792.164062 296.246094 792.082031 296.359375 C 792 296.472656 791.902344 296.566406 791.785156 296.636719 C 791.667969 296.710938 791.539062 296.757812 791.402344 296.78125 C 791.265625 296.804688 791.128906 296.800781 790.992188 296.769531 C 786.0625 295.625 781.144531 294.347656 776.234375 292.933594 C 776.101562 292.894531 775.980469 292.832031 775.871094 292.746094 C 775.761719 292.660156 775.675781 292.554688 775.605469 292.433594 C 775.539062 292.3125 775.5 292.183594 775.484375 292.042969 C 775.46875 291.90625 775.480469 291.769531 775.515625 291.636719 C 775.554688 291.503906 775.617188 291.382812 775.703125 291.277344 C 775.792969 291.167969 775.894531 291.078125 776.015625 291.011719 C 776.136719 290.945312 776.269531 290.902344 776.40625 290.886719 C 776.542969 290.875 776.679688 290.882812 776.8125 290.921875 Z M 806.648438 297.808594 C 811.507812 298.632812 816.652344 299.335938 822.074219 299.914062 C 822.214844 299.929688 822.34375 299.96875 822.464844 300.035156 C 822.585938 300.101562 822.691406 300.1875 822.78125 300.296875 C 822.867188 300.40625 822.929688 300.527344 822.96875 300.660156 C 823.007812 300.792969 823.019531 300.925781 823.003906 301.066406 C 822.992188 301.203125 822.949219 301.332031 822.882812 301.453125 C 822.816406 301.574219 822.730469 301.679688 822.621094 301.765625 C 822.515625 301.855469 822.394531 301.917969 822.261719 301.957031 C 822.128906 301.996094 821.992188 302.007812 821.855469 301.992188 C 816.386719 301.410156 811.199219 300.703125 806.296875 299.867188 C 806.160156 299.84375 806.035156 299.796875 805.917969 299.722656 C 805.800781 299.648438 805.699219 299.554688 805.621094 299.441406 C 805.539062 299.328125 805.484375 299.207031 805.453125 299.070312 C 805.421875 298.933594 805.417969 298.800781 805.441406 298.664062 C 805.464844 298.527344 805.515625 298.398438 805.589844 298.28125 C 805.660156 298.164062 805.753906 298.066406 805.867188 297.984375 C 805.980469 297.90625 806.105469 297.847656 806.242188 297.820312 C 806.375 297.789062 806.511719 297.785156 806.648438 297.808594 Z M 837.382812 301.234375 L 852.40625 302.152344 C 852.546875 302.160156 852.675781 302.195312 852.800781 302.253906 C 852.925781 302.316406 853.035156 302.398438 853.128906 302.5 C 853.21875 302.605469 853.289062 302.722656 853.332031 302.855469 C 853.378906 302.984375 853.398438 303.121094 853.386719 303.257812 C 853.378906 303.394531 853.34375 303.527344 853.285156 303.652344 C 853.222656 303.777344 853.140625 303.886719 853.039062 303.976562 C 852.933594 304.070312 852.816406 304.136719 852.683594 304.183594 C 852.554688 304.226562 852.417969 304.246094 852.28125 304.238281 L 837.253906 303.320312 C 837.117188 303.3125 836.984375 303.277344 836.859375 303.21875 C 836.734375 303.15625 836.625 303.074219 836.535156 302.972656 C 836.441406 302.867188 836.375 302.75 836.328125 302.617188 C 836.28125 302.488281 836.265625 302.351562 836.273438 302.214844 C 836.28125 302.074219 836.316406 301.945312 836.378906 301.820312 C 836.4375 301.695312 836.519531 301.585938 836.625 301.496094 C 836.726562 301.402344 836.847656 301.335938 836.976562 301.289062 C 837.109375 301.246094 837.242188 301.226562 837.382812 301.234375 Z M 868.179688 302.929688 L 883.652344 303.578125 C 883.792969 303.585938 883.921875 303.617188 884.050781 303.675781 C 884.175781 303.734375 884.285156 303.8125 884.378906 303.914062 C 884.472656 304.015625 884.542969 304.132812 884.59375 304.261719 C 884.640625 304.394531 884.660156 304.527344 884.65625 304.667969 C 884.648438 304.804688 884.617188 304.9375 884.558594 305.0625 C 884.5 305.1875 884.417969 305.296875 884.316406 305.390625 C 884.214844 305.484375 884.097656 305.558594 883.96875 305.605469 C 883.839844 305.652344 883.703125 305.671875 883.566406 305.667969 L 868.09375 305.019531 C 867.953125 305.015625 867.820312 304.984375 867.695312 304.925781 C 867.570312 304.867188 867.460938 304.785156 867.363281 304.683594 C 867.269531 304.582031 867.199219 304.464844 867.152344 304.335938 C 867.105469 304.207031 867.085938 304.070312 867.089844 303.933594 C 867.09375 303.792969 867.128906 303.660156 867.1875 303.535156 C 867.246094 303.410156 867.324219 303.300781 867.425781 303.207031 C 867.527344 303.113281 867.644531 303.042969 867.777344 302.996094 C 867.90625 302.945312 868.039062 302.925781 868.179688 302.929688 Z M 898.597656 304.09375 L 914.21875 304.515625 C 914.355469 304.519531 914.488281 304.546875 914.617188 304.605469 C 914.742188 304.660156 914.855469 304.738281 914.949219 304.839844 C 915.046875 304.941406 915.117188 305.054688 915.167969 305.1875 C 915.21875 305.316406 915.238281 305.449219 915.234375 305.585938 C 915.234375 305.726562 915.203125 305.859375 915.144531 305.984375 C 915.089844 306.113281 915.011719 306.222656 914.910156 306.320312 C 914.808594 306.414062 914.695312 306.484375 914.5625 306.535156 C 914.433594 306.585938 914.300781 306.609375 914.160156 306.605469 L 898.542969 306.183594 C 898.402344 306.179688 898.269531 306.148438 898.144531 306.09375 C 898.015625 306.035156 897.90625 305.957031 897.808594 305.855469 C 897.714844 305.757812 897.640625 305.640625 897.59375 305.511719 C 897.542969 305.382812 897.519531 305.246094 897.523438 305.109375 C 897.527344 304.972656 897.558594 304.839844 897.613281 304.710938 C 897.671875 304.585938 897.75 304.472656 897.851562 304.378906 C 897.953125 304.285156 898.066406 304.210938 898.195312 304.160156 C 898.324219 304.113281 898.460938 304.089844 898.597656 304.09375 Z M 898.597656 304.09375 " fill-opacity="1" fill-rule="nonzero" style="animation-delay:1265ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 283.839456 119.810414 L 287.950431 119.870064 " stroke="#000000" stroke-width="1.03" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1650ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 288.759558 119.68919 C 288.759558 119.841201 288.746104 119.991288 288.715354 120.139451 C 288.686525 120.287613 288.642321 120.430003 288.584663 120.570469 C 288.527006 120.709011 288.455895 120.84178 288.373253 120.966852 C 288.288688 121.093849 288.192593 121.2093 288.086887 121.317055 C 287.97926 121.422885 287.863945 121.519095 287.737099 121.601835 C 287.612174 121.686499 287.479562 121.757694 287.339263 121.81542 C 287.200885 121.873146 287.056741 121.915478 286.908754 121.946265 C 286.760766 121.975128 286.610857 121.990521 286.460947 121.990521 C 286.309116 121.990521 286.159207 121.975128 286.011219 121.946265 C 285.863232 121.915478 285.719088 121.873146 285.58071 121.81542 C 285.440411 121.757694 285.307799 121.686499 285.182874 121.601835 C 285.056028 121.519095 284.940713 121.422885 284.833086 121.317055 C 284.72738 121.2093 284.631284 121.093849 284.54672 120.966852 C 284.464078 120.84178 284.392967 120.709011 284.33531 120.570469 C 284.277652 120.430003 284.233448 120.287613 284.204619 120.139451 C 284.173869 119.991288 284.160415 119.841201 284.160415 119.68919 C 284.160415 119.539104 284.173869 119.389017 284.204619 119.240854 C 284.233448 119.092691 284.277652 118.950301 284.33531 118.809836 C 284.392967 118.66937 284.464078 118.538525 284.54672 118.411528 C 284.631284 118.286456 284.72738 118.171005 284.833086 118.06325 C 284.940713 117.957419 285.056028 117.86121 285.182874 117.77847 C 285.307799 117.693805 285.440411 117.62261 285.58071 117.564885 C 285.719088 117.507159 285.863232 117.462903 286.011219 117.43404 C 286.159207 117.405177 286.309116 117.389783 286.460947 117.389783 C 286.610857 117.389783 286.760766 117.405177 286.908754 117.43404 C 287.056741 117.462903 287.200885 117.507159 287.339263 117.564885 C 287.479562 117.62261 287.612174 117.693805 287.737099 117.77847 C 287.863945 117.86121 287.97926 117.957419 288.086887 118.06325 C 288.192593 118.171005 288.288688 118.286456 288.373253 118.411528 C 288.455895 118.538525 288.527006 118.66937 288.584663 118.809836 C 288.642321 118.950301 288.686525 119.092691 288.715354 119.240854 C 288.746104 119.389017 288.759558 119.539104 288.759558 119.68919 Z M 288.759558 119.68919 " stroke="#000000" stroke-width="4.12" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1705ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 179.229629 218.609867 C 178.576178 220.403212 177.790115 222.136907 176.869517 223.810953 C 175.864356 225.569662 174.736192 227.247556 173.486947 228.842709 C 172.235781 230.437862 170.876987 231.932958 169.408644 233.32992 C 167.940301 234.728806 166.379706 236.010316 164.724937 237.180224 C 163.068247 238.350131 161.336601 239.393042 159.530001 240.310881 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:440ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 270.459084 137.260892 C 273.624478 135.648421 276.932093 134.415015 280.380009 133.560675 C 284.650504 132.506219 288.984422 132.075201 293.379841 132.269544 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1375ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 264.770216 161.209359 C 263.055868 166.139134 260.909089 170.872641 258.331801 175.409881 C 255.754513 179.94712 252.787077 184.213049 249.429492 188.209592 C 233.860059 206.660648 214.539049 213.399161 206.030732 215.80055 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1210ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 152.490027 145.319399 C 154.277408 144.266868 156.162806 143.435618 158.144301 142.821801 C 160.125795 142.207984 162.151493 141.830843 164.219474 141.690377 C 166.225953 141.634576 168.224744 141.715392 170.219692 141.930901 C 174.822678 142.225302 179.429508 142.2888 184.040182 142.119472 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:275ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 197.699231 123.820426 C 198.984992 123.780018 200.249612 123.930105 201.489247 124.270686 C 205.579082 125.380944 207.979553 128.269153 209.859186 130.480047 C 212.055935 133.112339 213.701094 136.052501 214.800429 139.300533 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1100ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 171.730317 180.580179 C 178.787588 181.723148 185.887142 182.136848 193.0309 181.819357 C 203.699449 181.340234 211.550471 179.339076 219.220834 177.330222 C 229.720255 174.578631 239.889106 170.911125 249.72931 166.329629 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:715ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 183.000426 98.850214 C 183.300245 98.611614 183.619282 98.399954 183.955618 98.215231 C 184.293875 98.032433 184.641741 97.876574 185.004983 97.749577 C 185.368225 97.624505 185.737233 97.53022 186.11585 97.464797 C 186.494467 97.401299 186.876928 97.370512 187.259389 97.370512 C 187.643772 97.370512 188.024311 97.401299 188.402929 97.464797 C 188.781546 97.53022 189.152475 97.624505 189.515717 97.749577 C 189.877037 97.876574 190.226826 98.032433 190.563161 98.215231 C 190.899496 98.399954 191.218534 98.611614 191.520274 98.850214 C 194.230174 101.180408 194.520384 105.850417 191.520274 108.850229 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:935ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 298.899581 146.000563 C 299.787505 146.739452 300.594709 147.557232 301.325037 148.453905 C 302.055365 149.348653 302.69344 150.304975 303.239264 151.322872 C 303.78701 152.340768 304.230972 153.400997 304.574995 154.503558 C 304.917096 155.606118 305.153492 156.73177 305.280338 157.880511 C 306.149043 167.11085 299.020661 173.020037 298.449852 173.479918 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1760ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 100.379227 151.049637 C 103.02186 151.755815 105.695244 152.308057 108.399378 152.712137 C 111.105434 153.114293 113.823022 153.362513 116.555985 153.456798 C 119.288948 153.553008 122.018067 153.493358 124.745264 153.279773 C 127.470539 153.064264 130.176595 152.698668 132.861511 152.177212 C 135.546426 151.657681 138.192902 150.988063 140.800941 150.168358 C 143.408979 149.348653 145.963204 148.384634 148.463615 147.274376 C 150.964027 146.166043 153.391405 144.921092 155.751517 143.5376 C 158.109706 142.152183 160.383332 140.641694 162.570471 139.00036 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:220ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 99.470161 150.870687 C 101.711114 151.474883 103.973208 151.973248 106.260287 152.369631 C 108.547365 152.766014 110.845976 153.054643 113.159961 153.237441 C 115.473947 153.422163 117.789854 153.499131 120.109605 153.468343 C 122.431278 153.437556 124.745264 153.300939 127.051562 153.058491 C 129.359782 152.814119 131.650704 152.463916 133.926251 152.009808 C 136.201799 151.555699 138.452361 150.99576 140.676016 150.333838 C 142.899672 149.671917 145.088733 148.908014 147.2432 148.044052 C 149.395744 147.180091 151.506007 146.217996 153.570143 145.159692 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:165ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 286.599325 124.239899 C 286.424431 125.40211 286.074643 126.508519 285.54996 127.559127 C 284.900353 128.806002 284.060476 129.906639 283.030329 130.862961 C 282.000183 131.819283 280.841268 132.573566 279.549742 133.129657 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1540ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 284.569783 132.169486 C 286.699265 131.690363 298.499822 129.169674 307.799968 136.269934 C 320.350072 145.840855 321.209168 167.470673 310.730889 177.809345 C 304.849829 183.589612 293.839179 187.399508 285.530741 183.310604 C 283.52234 182.302329 281.784929 180.943851 280.320429 179.240943 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1595ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 280.320429 179.240943 C 280.003313 179.367939 279.67851 179.47377 279.344097 179.552661 C 279.011605 179.631553 278.67527 179.687355 278.333169 179.714293 C 277.991069 179.743156 277.65089 179.747005 277.308789 179.723914 C 276.966688 179.700824 276.628431 179.652719 276.294018 179.577676 C 275.959605 179.504557 275.632879 179.404499 275.313841 179.281351 C 274.994803 179.158202 274.687297 179.01004 274.3894 178.840711 C 274.093425 178.669458 273.808982 178.478963 273.541836 178.265378 C 273.272768 178.053717 273.022919 177.82089 272.790367 177.570746 C 270.610915 174.990407 270.960704 170.570543 274.099191 167.909388 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1430ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 217.769788 239.300681 L 203.520711 240.439801 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1155ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 174.720817 116.229497 C 175.174388 115.815796 175.647179 115.423261 176.13919 115.051893 C 176.6312 114.680524 177.138585 114.33417 177.661346 114.010906 C 178.186029 113.687642 178.724165 113.389393 179.275755 113.118082 C 179.827344 112.844847 180.390465 112.598551 180.965118 112.377269 C 181.539771 112.157911 182.122111 111.963568 182.715982 111.798088 C 183.307932 111.632607 183.90757 111.494066 184.512973 111.384387 C 185.118376 111.274708 185.727623 111.193892 186.340714 111.141939 C 186.953805 111.088062 187.568817 111.064971 188.18383 111.06882 C 188.798843 111.072668 189.413856 111.107304 190.025025 111.168878 C 190.638116 111.230452 191.245441 111.320889 191.850844 111.440188 C 192.454325 111.559488 193.052041 111.705727 193.642068 111.878904 C 194.232096 112.054005 194.812515 112.256045 195.383323 112.485023 C 195.954132 112.714002 196.513409 112.967995 197.061155 113.248927 C 197.608901 113.531783 198.143193 113.837729 198.66211 114.16869 C 199.181027 114.49965 199.682647 114.853701 200.168891 115.230842 C 200.655136 115.607984 201.122161 116.008215 201.569967 116.429613 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:770ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 221.640524 141.800056 C 223.049288 142.390782 240.250426 149.569935 247.519108 150.249174 C 248.82601 150.381943 250.125225 150.341535 251.420595 150.129874 C 252.846656 149.86626 254.213138 149.414075 255.518118 148.775244 C 256.821176 148.136413 258.014685 147.33595 259.100567 146.370007 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:1320ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 161.000266 140.830264 L 165.589799 140.370383 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:495ms"/><path pathLength="1" stroke-linecap="round" transform="matrix(2.032478, 0, 0, 2.030075, 353.137664, 62.650858)" fill="none" stroke-linejoin="round" d="M 162.610831 239.300681 L 217.04907 240.110765 " stroke="#000000" stroke-width="2.06" stroke-opacity="1" stroke-miterlimit="4" style="animation-delay:605ms"/></svg>
+      <svg class="lamp-pour" viewBox="0 0 200 220" aria-hidden="true">
+        <g transform="translate(100,182)">
+          <circle class="spark" cx="0" cy="0" r="5" style="animation-delay:0s"/>
+          <circle class="spark" cx="-11" cy="6" r="3.6" style="animation-delay:.5s"/>
+          <circle class="spark" cx="10" cy="4" r="4.2" style="animation-delay:1s"/>
+          <circle class="spark" cx="-5" cy="10" r="3" style="animation-delay:1.5s"/>
+          <circle class="spark" cx="8" cy="8" r="3.8" style="animation-delay:2s"/>
+          <circle class="spark" cx="-8" cy="2" r="2.8" style="animation-delay:2.6s"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="fake-cap">
+    <div class="fake-title"><span class="g">Genie</span> Jesus</div>
+  </div>
+</section>
+<!-- SLIDE 18 — Ai Therapist Jesus (GPS grid; chat thread: bubbles slide in, typing dots pulse) -->
+<section class="slide s-fake" data-type="text">
+  <div class="bg darkbg"></div>
+  <div class="gps-grid"></div>
+  <div class="fake-stage">
+    <svg class="chat-svg" viewBox="0 0 420 296" aria-hidden="true">
+      <g class="chat-bubble" style="animation-delay:.35s">
+        <rect class="bub" x="8" y="8" width="246" height="66" rx="20"/>
+        <line class="txt" x1="32" y1="32" x2="214" y2="32"/>
+        <line class="txt" x1="32" y1="50" x2="176" y2="50"/>
+      </g>
+      <g class="chat-bubble" style="animation-delay:1.15s">
+        <rect class="bub" x="166" y="100" width="246" height="58" rx="20"/>
+        <line class="txt" x1="190" y1="122" x2="388" y2="122"/>
+        <line class="txt" x1="190" y1="140" x2="332" y2="140"/>
+      </g>
+      <g class="chat-bubble" style="animation-delay:1.95s">
+        <rect class="bub" x="8" y="184" width="128" height="60" rx="20"/>
+        <circle class="tdot" cx="42" cy="214" r="7" style="animation-delay:0s"/>
+        <circle class="tdot" cx="72" cy="214" r="7" style="animation-delay:.2s"/>
+        <circle class="tdot" cx="102" cy="214" r="7" style="animation-delay:.4s"/>
+      </g>
+    </svg>
+  </div>
+  <div class="fake-cap">
+    <div class="fake-title"><span class="g">Ai Therapist</span> Jesus</div>
+  </div>
+</section>
+<!-- SLIDE 19 — Plushie Jesus (GPS grid; cute lion + halo; big roar that fizzles to a squeak) -->
+<section class="slide s-fake" data-type="text">
+  <div class="bg darkbg"></div>
+  <div class="gps-grid"></div>
+  <div class="fake-stage">
+    <div class="lion-wrap">
+      <svg class="halo" viewBox="0 0 100 30" aria-hidden="true"><ellipse cx="50" cy="15" rx="46" ry="10.5"/></svg>
+      <img class="lion-img" src="lion.png" alt="Plushie lion">
+    </div>
+  </div>
+  <div class="fake-cap">
+    <div class="fake-title"><span class="g">Plushie</span> Jesus</div>
+  </div>
+</section>
+
+<!-- ===== POINT 3 — LORD IS GOD ===== -->
+<!-- Point 3 divider (mountain, '3' above, 'Lord is' bone + 'God' gold) -->
+<section class="slide" data-type="text">
+  <div class="c-jcl-bg"><div class="tmtn"></div><div class="tatmos"></div></div>
+  <div class="c-jcl-wrap">
+    <div class="c-point">
+      <div class="c-pnum">3</div>
+      <div class="c-sav">Lord is <span class="g">God</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- Closing creed line: I believe in Jesus (Saviour) Christ (King), his only Son, our Lord (God). -->
+<section class="slide" data-type="text">
+  <div class="c-jcl-bg"><div class="tmtn"></div><div class="tatmos"></div></div>
+  <div class="c-ibelieve-wrap">
+    <div class="c-ibelieve">I believe in <br class="d-br"><span class="nb">Jesus (<span class="g">Saviour</span>)</span> <span class="nb">Christ (<span class="g">King</span>)</span>, <br class="d-br">his only Son, <br class="d-br"><span class="nb">our Lord (<span class="g">God</span>)</span>.</div>
+  </div>
+</section>
+
+<!-- But who do you say I am? — 'you' gold with an animated pill drawing around it -->
+<section class="slide" data-type="text">
+  <div class="c-jcl-bg"><div class="tmtn"></div><div class="tatmos"></div></div>
+  <div class="c-state-wrap">
+    <div class="c-state c-whoami">But who do <span class="pw">you<i class="ul ul1"></i><i class="ul ul2"></i></span><br>say I am?</div>
+  </div>
+</section>
+
+<!-- Closing slide = the very first slide (title) -->
+<section class="slide" data-type="text">
+  <div class="c-title-bg"><div class="tmtn"></div><div class="tatmos"></div></div>
+  <div class="c-title-wrap">
+    <div class="c-kick">The Apostles&rsquo; Creed &middot; Part 4</div>
+    <div class="c-who">Who is</div>
+    <div class="c-jesus">Jesus?</div>
+  </div>
+</section>
+
+<!-- chrome -->
+<a class="home-cross" id="homeCross" href="#" aria-label="Back to start" title="Back to start"><svg viewBox="432 33.83 575.9 723" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path fill="#ece6da" d="M 960.726562 278.167969 C 955.871094 278.167969 951.101562 278.925781 946.574219 280.382812 C 942.480469 258.957031 923.644531 242.71875 901.085938 242.71875 C 875.554688 242.71875 854.785156 263.535156 854.785156 289.121094 C 854.785156 289.566406 854.792969 290.007812 854.804688 290.457031 L 760.222656 290.457031 L 760.222656 220.984375 C 792.554688 223.777344 820.8125 197.691406 820.824219 165.367188 C 820.824219 136.992188 799.496094 113.492188 771.996094 109.984375 C 774.5 103.574219 775.828125 96.699219 775.828125 89.660156 C 775.828125 58.878906 750.777344 33.828125 719.996094 33.828125 C 689.210938 33.828125 664.164062 58.878906 664.164062 89.664062 C 664.164062 96.699219 665.488281 103.578125 667.992188 109.984375 C 640.492188 113.492188 619.175781 136.992188 619.175781 165.367188 C 619.175781 197.691406 646.867188 223.90625 679.769531 220.988281 L 679.769531 290.457031 L 585.183594 290.457031 C 585.195312 290.007812 585.207031 289.570312 585.207031 289.121094 C 585.207031 263.535156 564.433594 242.722656 538.902344 242.722656 C 516.355469 242.722656 497.519531 258.960938 493.425781 280.382812 C 488.898438 278.929688 484.117188 278.167969 479.261719 278.167969 C 453.730469 278.167969 432.960938 298.941406 432.960938 324.472656 C 432.960938 350.003906 453.730469 370.773438 479.261719 370.773438 C 484.117188 370.773438 488.898438 370.015625 493.425781 368.558594 C 497.519531 389.984375 516.355469 406.21875 538.902344 406.21875 C 564.433594 406.21875 585.207031 385.40625 585.207031 359.820312 C 585.207031 359.371094 585.195312 358.933594 585.183594 358.484375 L 679.769531 358.484375 L 679.769531 569.546875 C 647.316406 566.519531 619.175781 592.84375 619.175781 625.164062 C 619.175781 653.542969 640.492188 677.039062 667.992188 680.550781 C 665.488281 686.957031 664.164062 693.832031 664.164062 700.871094 C 664.164062 731.652344 689.210938 756.699219 719.996094 756.699219 C 750.777344 756.699219 775.828125 731.652344 775.828125 700.867188 C 775.828125 693.832031 774.5 686.953125 771.996094 680.546875 C 799.496094 677.039062 820.824219 653.539062 820.824219 625.164062 C 820.835938 592.851562 793.058594 566.675781 760.222656 569.542969 L 760.222656 358.480469 L 854.804688 358.480469 C 854.792969 358.929688 854.785156 359.371094 854.785156 359.820312 C 854.785156 385.402344 875.554688 406.21875 901.085938 406.21875 C 923.644531 406.21875 942.480469 389.980469 946.574219 368.558594 C 951.101562 370.011719 955.871094 370.773438 960.726562 370.773438 C 986.257812 370.773438 1007.027344 350 1007.027344 324.46875 C 1007.027344 298.9375 986.257812 278.167969 960.726562 278.167969 Z M 960.726562 348.867188 C 953.773438 348.867188 947.152344 345.914062 942.574219 340.769531 C 939.078125 336.824219 933.269531 335.933594 928.777344 338.640625 C 919.445312 344.214844 925.496094 353.101562 925.496094 359.820312 C 925.496094 373.328125 914.542969 384.3125 901.085938 384.3125 C 887.632812 384.3125 876.691406 373.328125 876.691406 359.820312 C 876.691406 351.589844 881.753906 348.039062 877.054688 341.28125 C 875.011719 338.332031 871.652344 336.578125 868.058594 336.578125 L 749.269531 336.578125 C 743.214844 336.578125 738.316406 341.476562 738.316406 347.527344 L 738.316406 583.234375 C 738.316406 586.820312 740.070312 590.175781 743.023438 592.230469 C 745.964844 594.273438 749.707031 594.742188 753.085938 593.503906 C 757.183594 591.972656 761.046875 591.234375 764.875 591.234375 C 783.644531 591.234375 798.921875 606.457031 798.921875 625.164062 C 798.921875 643.871094 783.644531 659.089844 764.875 659.089844 C 761.023438 659.089844 757.152344 658.417969 753.6875 657.144531 C 748.777344 655.359375 743.226562 657.292969 740.519531 661.804688 C 737.824219 666.320312 738.714844 672.117188 742.648438 675.617188 C 749.816406 681.988281 753.921875 691.199219 753.921875 700.867188 C 753.921875 719.574219 738.703125 734.796875 719.996094 734.796875 C 701.289062 734.796875 686.070312 719.574219 686.070312 700.867188 C 686.070312 691.199219 690.1875 682 697.351562 675.617188 C 701.289062 672.117188 702.175781 666.332031 699.480469 661.816406 C 697.460938 658.425781 693.84375 656.480469 690.082031 656.480469 C 688.828125 656.480469 687.554688 656.695312 686.316406 657.144531 C 682.785156 658.4375 679.019531 659.089844 675.117188 659.089844 C 656.34375 659.089844 641.082031 643.871094 641.082031 625.164062 C 641.082031 602.605469 663.082031 584.667969 686.890625 593.484375 C 690.25 594.753906 694.015625 594.273438 696.96875 592.21875 C 699.917969 590.175781 701.671875 586.808594 701.671875 583.222656 L 701.671875 347.53125 C 701.671875 341.476562 696.773438 336.578125 690.722656 336.578125 L 571.933594 336.578125 C 564.261719 336.578125 559.015625 344.246094 561.664062 351.347656 C 562.765625 354.300781 563.300781 357.070312 563.300781 359.820312 C 563.300781 373.328125 552.359375 384.3125 538.902344 384.3125 C 525.445312 384.3125 514.503906 373.328125 514.503906 359.820312 C 514.503906 352.539062 520.542969 344.222656 511.234375 338.652344 C 506.75 335.957031 500.921875 336.800781 497.425781 340.769531 C 492.847656 345.914062 486.226562 348.867188 479.261719 348.867188 C 465.808594 348.867188 454.867188 337.925781 454.867188 324.46875 C 454.867188 311.015625 465.808594 300.074219 479.261719 300.074219 C 486.226562 300.074219 492.847656 303.027344 497.414062 308.179688 C 500.910156 312.117188 506.71875 312.992188 511.234375 310.308594 C 520.328125 304.855469 514.503906 295.578125 514.503906 289.121094 C 514.503906 275.613281 525.449219 264.628906 538.902344 264.628906 C 552.359375 264.628906 563.300781 275.609375 563.300781 289.121094 C 563.300781 291.867188 562.765625 294.652344 561.675781 297.601562 C 560.421875 300.972656 560.902344 304.726562 562.957031 307.667969 C 565 310.609375 568.359375 312.363281 571.941406 312.363281 L 690.71875 312.363281 C 696.773438 312.363281 701.671875 307.464844 701.671875 301.410156 L 701.671875 207.296875 C 701.671875 203.710938 699.917969 200.34375 696.964844 198.300781 C 694.011719 196.246094 690.25 195.777344 686.890625 197.039062 C 662.902344 205.992188 641.082031 187.90625 641.082031 165.367188 C 641.082031 146.660156 656.34375 131.441406 675.113281 131.441406 C 685.054688 131.441406 693.601562 138.558594 699.480469 128.714844 C 702.175781 124.199219 701.289062 118.414062 697.351562 114.914062 C 690.1875 108.53125 686.066406 99.332031 686.066406 89.664062 C 686.066406 70.957031 701.289062 55.734375 719.996094 55.734375 C 738.703125 55.734375 753.921875 70.957031 753.921875 89.664062 C 753.921875 99.34375 749.804688 108.542969 742.636719 114.90625 C 738.703125 118.402344 737.8125 124.199219 740.511719 128.714844 C 746.390625 138.558594 754.769531 131.441406 764.875 131.441406 C 783.644531 131.441406 798.921875 146.660156 798.921875 165.367188 C 798.921875 187.871094 776.8125 205.84375 753.097656 197.050781 C 749.75 195.777344 745.976562 196.257812 743.023438 198.3125 C 740.070312 200.355469 738.316406 203.726562 738.316406 207.308594 L 738.316406 301.410156 C 738.316406 307.464844 743.214844 312.363281 749.269531 312.363281 L 868.070312 312.363281 C 871.664062 312.363281 875.023438 310.597656 877.074219 307.644531 C 881.769531 300.867188 876.691406 297.300781 876.691406 289.121094 C 876.691406 275.613281 887.632812 264.625 901.089844 264.625 C 914.542969 264.625 925.496094 275.609375 925.496094 289.121094 C 925.496094 296.226562 919.292969 304.675781 928.789062 310.308594 C 933.292969 313.015625 939.089844 312.117188 942.589844 308.179688 C 947.15625 303.023438 953.777344 300.074219 960.730469 300.074219 C 974.183594 300.074219 985.125 311.015625 985.125 324.46875 C 985.125 337.925781 974.183594 348.867188 960.726562 348.867188 Z M 960.726562 348.867188 "/></svg></a>
+<div class="hint">space / → to advance</div>
+<div class="nav"><div class="btn prev" id="prev">← Back</div><div class="btn" id="next">Continue <span class="arr">→</span></div></div>
+
+<script>
+(function(){
+  "use strict";
+  var slides=Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var i=0;
+
+  var raf=0, routeTimers=[];
+
+  // grab the animated-route bits inside a given slide (each route slide is self-contained)
+  function R(slide){return {
+    core: slide.querySelector('.rcore'),
+    glow: slide.querySelector('.rglow'),
+    comet: slide.querySelector('.comet'),
+    emberG: slide.querySelector('.emberG')
+  };}
+
+  function stopRoute(){ if(raf){cancelAnimationFrame(raf);raf=0;} routeTimers.forEach(clearTimeout); routeTimers=[]; }
+
+  // dash is in normalised 0..1 space (paths carry pathLength="1"); comet uses the REAL length L for geometry
+  function drawRoute(r,L,dur,done){
+    var t0=null;
+    function step(t){if(t0===null)t0=t;var k=Math.min(1,(t-t0)/dur);var e=1-Math.pow(1-k,2.4);
+      r.core.style.strokeDashoffset=(1-e);r.glow.style.strokeDashoffset=(1-e);
+      var pt=r.core.getPointAtLength(L*e);r.comet.setAttribute('transform','translate('+pt.x+','+pt.y+')');
+      if(k<1){raf=requestAnimationFrame(step);}else{done&&done();}}
+    raf=requestAnimationFrame(step);
+  }
+  function emberBurst(r,L){
+    var end=r.core.getPointAtLength(L);
+    for(var n=0;n<7;n++){(function(n){
+      var c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('class','ember');c.setAttribute('r',(2+Math.random()*2.4).toFixed(1));
+      c.setAttribute('cx',end.x);c.setAttribute('cy',end.y);r.emberG.appendChild(c);
+      var dx=(Math.random()*60-30),dy=-(40+Math.random()*70),dur=1100+Math.random()*900;
+      c.animate([{transform:'translate(0,0)',opacity:.9},{transform:'translate('+dx+'px,'+dy+'px)',opacity:0}],
+        {duration:dur,easing:'cubic-bezier(.3,.6,.3,1)',fill:'forwards',delay:n*70});
+    })(n);}
+  }
+  function playRoute(slide){
+    stopRoute();
+    var r=R(slide);
+    var L=r.core.getTotalLength();
+    // re-assert the hidden state in normalised space (CSS already hides it pre-paint; this guards re-entry)
+    [r.core,r.glow].forEach(function(p){p.style.strokeDasharray=1;p.style.strokeDashoffset=1;});
+    slide.classList.remove('cold','route-on','done');
+    r.emberG.innerHTML='';
+    r.comet.style.opacity='0'; r.comet.style.visibility='hidden';
+    var p0=r.core.getPointAtLength(0); r.comet.setAttribute('transform','translate('+p0.x+','+p0.y+')');
+
+    // reduced motion: snap the finished trail in, no comet flight / no ember drift — still goes cold (colour only).
+    // The end dot STAYS (cold tone, no pulse — CSS .cold .comet handles it; reduced-motion keyframe is overridden below).
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduce){
+      slide.classList.add('route-on');
+      r.core.style.strokeDashoffset=0; r.glow.style.strokeDashoffset=0;
+      var pe=r.core.getPointAtLength(L); r.comet.setAttribute('transform','translate('+pe.x+','+pe.y+')');
+      r.comet.style.opacity='1'; r.comet.style.visibility='visible';
+      routeTimers.push(setTimeout(function(){ slide.classList.add('done'); },300));
+      return;
+    }
+    routeTimers.push(setTimeout(function(){ slide.classList.add('route-on'); },400));
+    routeTimers.push(setTimeout(function(){
+      r.comet.style.opacity='1'; r.comet.style.visibility='visible';
+      drawRoute(r,L,4600,function(){
+        // colour STAYS warm while we're on this slide; the gold dot just keeps flickering at the dead-end.
+        // (the road only "dies" on the NEXT slide, shown there as the ash ghost-trail.)
+        routeTimers.push(setTimeout(function(){ slide.classList.add('done'); },200));
+      });
+    },1100));
+  }
+
+  function closeNotes(){ slides.forEach(function(s){s.classList.remove('notes-open');}); }
+
+  function show(n){
+    n=Math.max(0,Math.min(slides.length-1,n));
+    stopRoute();        // kill any in-flight route so it can't run on a hidden slide
+    closeNotes();       // never carry an open notes panel across slides
+    slides[i].classList.remove('active'); i=n; slides[i].classList.add('active');
+    /* slide-indicator ticks removed per Antwan */
+    if(slides[i].getAttribute('data-type')==='route'){
+      // hide the trail SYNCHRONOUSLY before paint so a previously-drawn route can't flash on re-entry
+      var rr=R(slides[i]); slides[i].classList.remove('cold','route-on','done');
+      [rr.core,rr.glow].forEach(function(p){p.style.strokeDasharray=1;p.style.strokeDashoffset=1;});
+      rr.comet.style.opacity='0'; rr.comet.style.visibility='hidden';
+      var p0=rr.core.getPointAtLength(0); rr.comet.setAttribute('transform','translate('+p0.x+','+p0.y+')');
+      setTimeout((function(s){return function(){playRoute(s);};})(slides[i]),180);
+    }
+    document.getElementById('prev').style.opacity=i===0?'.35':'1';
+  }
+  function next(){ if(i<slides.length-1) show(i+1); }
+  function prev(){ if(i>0) show(i-1); }
+
+  // notes: tap the bottom-left ⓘ "Details" to open, tap close/backdrop to dismiss — never advances the deck
+  document.querySelectorAll('.more').forEach(function(b){
+    b.addEventListener('click',function(e){ e.stopPropagation(); b.closest('.slide').classList.add('notes-open'); });
+  });
+  document.querySelectorAll('.notes').forEach(function(p){
+    p.addEventListener('click',function(e){
+      e.stopPropagation();
+      if(e.target===p || e.target.classList.contains('notes-x')) p.closest('.slide').classList.remove('notes-open');
+    });
+  });
+
+  document.getElementById('next').addEventListener('click',function(e){e.stopPropagation();next();});
+  document.getElementById('prev').addEventListener('click',function(e){e.stopPropagation();prev();});
+  // advance on background click — but NEVER when the click is on the ⓘ, the notes, or the nav chrome
+  var homeCross=document.getElementById('homeCross');
+  if(homeCross)homeCross.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();show(0);});
+  document.body.addEventListener('click',function(e){
+    if(e.target.closest&&(e.target.closest('.more')||e.target.closest('.notes')||e.target.closest('.nav')||e.target.closest('.home-cross'))) return;
+    next();
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.code==='Escape'){ closeNotes(); return; }
+    if(['Space','ArrowRight','ArrowDown','Enter'].indexOf(e.code)>=0){e.preventDefault();next();}
+    else if(e.code==='ArrowLeft'||e.code==='Backspace'){e.preventDefault();prev();}
+  });
+  show(0);
+})();
+</script>
+
+<script>
+(function(){
+  var fakes=document.querySelectorAll('.s-fake');
+  if(fakes[0]){
+    var lw=fakes[0].querySelector('.lamp-wrap'); if(lw){for(var i=0;i<5;i++){var sm=document.createElement('div');sm.className='smoke';sm.style.animationDelay=(i*0.9)+'s';sm.style.left=(-10+i*4)+'%';lw.appendChild(sm);}}
+    var gb=document.createElement('div');gb.className='fxbg genie';
+    for(var e=0;e<14;e++){var em=document.createElement('div');em.className='ember2';em.style.left=(5+e*7)+'%';em.style.animationDelay=(e*0.5)+'s';em.style.animationDuration=(6+(e%4))+'s';gb.appendChild(em);}
+    fakes[0].appendChild(gb);
+  }
+  if(fakes[1]){
+    var ab=document.createElement('div');ab.className='fxbg ai';
+    for(var s2=0;s2<16;s2++){var ds=document.createElement('div');ds.className='dstream';ds.style.left=(3+s2*6)+'%';ds.style.animationDuration=(3+(s2%5))+'s';ds.style.animationDelay=(s2*0.3)+'s';ab.appendChild(ds);}
+    fakes[1].appendChild(ab);
+  }
+  if(fakes[2]){
+    for(var j=0;j<8;j++){var d=document.createElement('div');d.className='dust';d.style.left=(16+j*8.5)+'%';d.style.top=(38+(j%3)*13)+'%';d.style.animationDelay=(j*0.6)+'s';fakes[2].appendChild(d);}
+    var pb=document.createElement('div');pb.className='fxbg plush';
+    ['a1','a2','a3'].forEach(function(c){var a=document.createElement('div');a.className='aur '+c;pb.appendChild(a);});
+    fakes[2].appendChild(pb);
+  }
+  document.querySelectorAll('.c-pnum').forEach(function(el){var t=el.textContent.trim().replace(/\.+$/,'');el.textContent=t+'.';});
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>
+</body>
+</html>
